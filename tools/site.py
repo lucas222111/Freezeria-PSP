@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 version = (root/'src/menu.h').read_text(encoding='utf-8').split('#define FREEZERIA_VERSION "')[1].split('"')[0]
-if f'<span class="version">{version}</span>' not in (root/'web/index.html').read_text(encoding='utf-8'):
+if f'<strong>{version}</strong>' not in (root/'web/index.html').read_text(encoding='utf-8'):
     raise ValueError('Website version must match the PSP menu')
 out = root / 'dist'
 deps = root / 'node_modules'

@@ -67,7 +67,26 @@ footer { position: relative; padding-inline: 72px }
   .privacy { font-size: 12px; align-items: flex-start; padding: 0 10px }
   pre { font-size: 12px; padding: 10px }
 }
-@media(prefers-color-scheme: dark) {
+@media all {
   :root { color-scheme: dark; --page: #262624; --paper: #30302e; --ink: #f1efe8; --muted: #b8b6ae; --border: #494945; --hover: #393935 }
   .error { color: #ff9d8b }
+}
+
+main { padding: 30px 0 16px }
+#choose { display: none }
+#drop { background: transparent; box-shadow: none; border-color: transparent; padding: 14px 16px }
+#drop.over { background: var(--paper) }
+.buttons, #pickers { flex-direction: column; flex-wrap: nowrap; justify-content: center; flex: none }
+.buttons { gap: 30px }
+#pickers { gap: 6px }
+#pickers button, .buttons .primary, #build:disabled { width: min(208px,100%); min-height: 44px; margin: 0; flex: none }
+.or { color: var(--muted); font-size: 14px }
+.privacy { margin: 4px auto 0 }
+.faq { margin-top: 44px }
+#selection, #progress { margin: 0 auto 22px; max-width: 460px }
+footer { padding-inline: 145px }
+@media(max-width:700px) {
+  footer { padding: 0 0 34px }
+  .version { left: 0 }
+  .faq { margin-top: 26px }
 }
