@@ -51,7 +51,7 @@ typedef struct {
     int id, phase, size, mix, syrup, aim, penalty, wait, blend, mixer, heat, burned;
     int flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
     int points, before, drop, dropSlot, seat, lineWait;
-    int selectionAge, spin, scroll, needle, direction, fillOffset, distribution[4][6];
+    int selectionAge, spin, scroll, needle, direction, fillOffset, mixOffset, distribution[4][6];
     int walkX, walkFrame, still, activityTime, activityLength, activityStart;
     Recipe order;
 } Ticket;
@@ -422,6 +422,9 @@ static void arrive(void) {
     if (station != 0)
         toast("New customer at Order!");
 }
+static int buildDuration(int phase) {
+    return phase == PICKMIX ? 36 : phase == PICKSIR ? 24 : 29;
+}
 static void kitchen(void) {
     Ticket *t = &jobs[active];
     if (pressed & START) {
@@ -530,7 +533,7 @@ static void kitchen(void) {
             sound(t->phase == POUR ? ICE : t->phase == ADDMIX ? DROP : PUMP);
             t->phase++;
             t->pos = 0;
-            t->flow = 13;
+            t->flow = buildDuration(t->phase);
             if (t->phase == READY) {
                 for (int i = 0; i < 4; i++)
                     if (mixerUser(i) < 0) {

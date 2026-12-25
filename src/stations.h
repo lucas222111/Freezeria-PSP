@@ -1,7 +1,5 @@
 static const Color colors[] = {GREEN, VIOLET, ORANGE, BLUE};
 static const char *const stations[] = {"Order", "Build", "Mix", "Top"};
-static const Color liquids[] = {RGB(139, 78, 54),  RGB(255, 141, 178), RGB(142, 221, 142),
-                                RGB(255, 225, 99), RGB(255, 242, 206), RGB(189, 144, 255)};
 static const Color sauces[] = {
     WHITE, RGB(126, 72, 47), RGB(84, 37, 20), RGB(220, 12, 67), RGB(231, 140, 20), RGB(77, 26, 152)};
 static const int heights[] = {62, 83, 108};
@@ -44,12 +42,22 @@ static void buildScreen(Ticket *t) {
         return;
     }
     int x = handheld ? 201 : 185;
-    int isMix = p == PICKMIX || p == ADDMIX;
-    int dy = (p == PICKMIX || p == PICKSIR) ? dispenserDrop[min(17, (13 - t->flow) * 17 / 13)][0] : 0;
+    int ice = p == POUR || (p == PICKMIX && t->flow > 9);
+    int isMix = p == PICKMIX || p == ADDMIX || (p == PICKSIR && t->flow > 10);
     int choice = isMix ? t->mix : t->syrup;
-    if (p == POUR)
-        draw(MACHINE, x - 35, 0);
-    else {
+    int dy = 0;
+    if (ice) {
+        int f = p == POUR ? 17 : clip(17 - (16 - t->flow) * 3, 0, 17);
+        draw(MACHINE, x - 35, iceDrop[f][0]);
+    } else {
+        int pose = 17;
+        if (p == PICKMIX)
+            pose = 17 - 2 * t->flow;
+        if (p == PICKSIR)
+            pose = isMix ? (t->flow - 11) * 3 : 17 - 2 * t->flow;
+        if (p == READY)
+            pose = t->flow * 2;
+        dy = dispenserDrop[clip(pose, 0, 17)][0];
         int a = isMix ? MIX_PANEL : SAUCE_PANEL;
         if (handheld)
             draw(a, x - 150, -33 + dy);
@@ -105,22 +113,15 @@ static void buildScreen(Ticket *t) {
         if ((handheld && !t->flow) || (!t->flow && (p == PICKMIX || p == PICKSIR)))
             title(x, handheld ? 75 : 84, 0, isMix ? mixNames[choice] : syrups[choice]);
     }
-    cup(t, x, handheld ? 226 : 212);
-    int rim = (handheld ? 226 : 212) - heights[t->size];
-    if (t->flow) {
-        int f = 13 - t->flow;
-        if (p == PICKSIR) {
-            for (int j = -1; j <= 1; j++)
-                blit(FALL + t->mix * 7 + (f + j + 7) % 7, x + 14 * j - 9, 98, 19, max(13, rim - 90), 0);
-        } else if (p == READY) {
-            blit(SQUIRT + t->syrup * 12 + min(11, f), x - 34, 98, 68, max(17, rim - 79), 0);
-        } else {
-            int base = rim + 8 + (heights[t->size] - 20) * t->flow / 13;
-            pill(x - 5, 79, 10, base - 76, 5, WHITE);
-            for (int j = 0; j < 3; j++)
-                center(CREAM, x - 13 + j * 13, base);
-        }
+    int cupX = x, cupY = handheld ? 226 : 212;
+    if (p == POUR && t->pos < 7) {
+        int remain = 7 - t->pos;
+        cupX += (79 + 107 * t->size - x) * remain * remain / 49;
+        cupY -= t->pos * remain;
     }
+    cup(t, cupX, cupY);
+    if (t->flow && (p == PICKMIX || p == PICKSIR || p == READY))
+        buildStream(t, x, handheld ? 226 : 212);
     if (p == POUR || p == ADDMIX || p == ADDSIR) {
         int mx = handheld ? 90 : x;
         int my = handheld ? 149 : 93;

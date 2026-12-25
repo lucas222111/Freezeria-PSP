@@ -111,23 +111,24 @@
   "SPARKS": "2976",
   "FALL": "3008",
   "SQUIRT": "3064",
-  "GULL": "3136",
-  "FRONDS": "3197",
-  "OPEN_LIGHT": "3209",
-  "SURF": "3211",
-  "DAY_GLASS": "3214",
-  "DAY_BACK": "3219",
-  "CLOSING": "3220",
-  "CLOSER_SIGN": "3230",
-  "MOLDING": "3232",
-  "GUIDE_BUBBLE": "3251",
-  "GUIDE_RING": "3252",
-  "GUIDE_WIDE": "3253",
-  "GUIDE_ARROW": "3254",
-  "SPEECH": "3255",
-  "JAR_ANIM": "3257",
-  "DIAL": "3270",
-  "PUFF": "3310",
+  "ICE_FLOW": "3208",
+  "GULL": "3232",
+  "FRONDS": "3293",
+  "OPEN_LIGHT": "3305",
+  "SURF": "3307",
+  "DAY_GLASS": "3310",
+  "DAY_BACK": "3315",
+  "CLOSING": "3316",
+  "CLOSER_SIGN": "3326",
+  "MOLDING": "3328",
+  "GUIDE_BUBBLE": "3347",
+  "GUIDE_RING": "3348",
+  "GUIDE_WIDE": "3349",
+  "GUIDE_ARROW": "3350",
+  "SPEECH": "3351",
+  "JAR_ANIM": "3353",
+  "DIAL": "3366",
+  "PUFF": "3406",
   "AS_meterRange": "120",
   "AS_meterMaxSpeed": "10",
   "AS_meterMinSpeed": "2",
@@ -222,19 +223,19 @@
   "Worker_turnaround": "525",
   "Worker_slotpose": "551",
   "Worker_payday": "561",
-  "BONUS_SHAPE": "3311",
-  "FLIP_COIN": "3315",
-  "BELL_RING": "3321",
-  "STAR_TWEEN": "3342",
-  "FRESH_CREAM": "3362",
-  "SERVING_SPOON": "3378",
-  "SQUEEZE": "3382",
-  "SCOOP": "3388",
-  "SCOOP_FILL": "3392",
-  "CRUMBS": "3397",
-  "GARNISH_POSE": "3434",
-  "BIN_ACTIVE": "3446",
-  "FONT": "3486"
+  "BONUS_SHAPE": "3407",
+  "FLIP_COIN": "3411",
+  "BELL_RING": "3417",
+  "STAR_TWEEN": "3438",
+  "FRESH_CREAM": "3458",
+  "SERVING_SPOON": "3474",
+  "SQUEEZE": "3478",
+  "SCOOP": "3484",
+  "SCOOP_FILL": "3488",
+  "CRUMBS": "3493",
+  "GARNISH_POSE": "3530",
+  "BIN_ACTIVE": "3542",
+  "FONT": "3582"
  },
  "arrays": [
   [
@@ -562,7 +563,7 @@
    "Image",
    "images",
    [
-    3866
+    3962
    ],
    806604
   ],
@@ -572,7 +573,7 @@
    [
     41
    ],
-   852996
+   854148
   ],
   [
    "unsigned char",
@@ -580,7 +581,7 @@
    [
     7
    ],
-   853324
+   854476
   ],
   [
    "unsigned",
@@ -589,7 +590,7 @@
     122,
     2
    ],
-   853332
+   854484
   ],
   [
    "Color",
@@ -597,7 +598,7 @@
    [
     32768
    ],
-   854308
+   855460
   ],
   [
    "unsigned char",
@@ -605,7 +606,7 @@
    [
     660000
    ],
-   985380
+   986532
   ],
   [
    "short",
@@ -614,8 +615,8 @@
     1192,
     5
    ],
-   1645380
+   1646532
   ]
  ],
- "pool": 1657300
+ "pool": 1658452
 }

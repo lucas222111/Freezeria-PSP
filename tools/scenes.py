@@ -31,12 +31,26 @@ def scenes(declare,label,put,sprite,fit,limit,pic):
         declare('{%d,%d},'%box[:2])
         put(a.crop(box))
     declare('};')
+    # Keep the authoring canvas and registration for the seven falling poses.
     label('FALL')
     for i in [4871,4937,4823,4799,4776,4740,4862,4901]:
-        for f in range(1,8):put(fit(sprite(i,f,False),24,47))
+        for f in range(1,8):
+            a=sprite(i,f,False)
+            put(fit(a,round(a.width/2),round(a.height/2)))
+    # MixSyrup switches from "fall" to "land" at frame five. Center-crop
+    # to the cup and keep the original baseline, dropping unused transparent rows.
     label('SQUIRT')
     for i in [4467,4443,4490,4420,4542,4518]:
-        for f in range(1,24,2):put(fit(sprite(i,f,False),69,41))
+        for f in range(1,25):
+            a=sprite(i,f,False)
+            box=a.getbbox()
+            w=min(60,max(130-box[0],box[2]-130,2)) if box else 2
+            a=a.crop((130-w,box[1] if box else 108,130+w,110))
+            put(fit(a,w,max(1,round(a.height/2))))
+    label('ICE_FLOW')
+    for f in range(1,49,2):
+        a=sprite(814,f,False).crop((4,197,38,412))
+        put(fit(a,17,108))
     label('GULL')
     for f in range(1,62):put(fit(sprite(4564,f,False),16,7))
     label('FRONDS')
@@ -74,3 +88,4 @@ def scenes(declare,label,put,sprite,fit,limit,pic):
             row.extend([round(x*.75),round(y*272/480),round(m[0,0]*187)])
         declare('{'+','.join(map(str,row))+'},')
     declare('};')
+

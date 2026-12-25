@@ -116,6 +116,7 @@ static void focusMark(int x, int y) {
         rect(x - 6 + i, y + 1 + i, 13 - 2 * i, 1, GOLD);
 }
 #include "mixing.h"
+#include "filling.h"
 static void drink(Ticket *t, int x, int y, int mixer) {
     int h = heights[t->size], w = 68;
     if (mixer) {
@@ -131,27 +132,31 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     int columns[69];
     if (mixing)
         mixColumns(columns + 34, w, t->scroll);
-    int fill = max(top + 3, top + (mixer ? 19 : 8) - t->fillOffset / 2);
-    if (t->phase == PICKMIX && t->flow)
-        fill += (h - 20) * t->flow / 13;
-    if (mixer)
-        fill += min(h / 5, max(0, 60 - t->scroll) / 4);
-    fill = min(y - 8, fill);
-    Color milk = RGB(255, 251, 239);
-    if (t->phase >= READY)
-        milk = blend(milk, liquids[t->syrup], 113);
-    /* Match the cream behind the first syrup swirls before the tile enters. */
-    if (mixing)
-        milk = blend(milk, RGB(243, 241, 237), min(8, t->scroll) * 32);
+    int baseHeight = pouredBase(t, h);
+    int depth = mixDepth(t, h, baseHeight);
+    if (!mixing && !baseHeight)
+        return;
+    int fill = y - 6 - baseHeight - depth;
+    if (mixing) {
+        int targetFill = max(top + 4, top + (mixer ? 19 : 8) - t->fillOffset / 2);
+        if (mixer) {
+            int rise = clip(t->scroll, 0, 60);
+            fill += (targetFill - fill) * rise / 60;
+        } else
+            fill = targetFill;
+    }
+    fill = clip(fill, top + 4, y - 8);
+    Color milk = RGB(243, 241, 237);
     if (mixer && t->phase == MIXING) {
         int reach = clip(fill - top - 4, 0, max(0, 12 - t->flow) * 4);
         rect(x - 1, top + 4, 3, reach, RGB(89, 76, 74));
         rect(x, top + 4, 1, reach, WHITE);
     }
     /* The build layer sinks behind the incoming blend for the first 20 ticks. */
-    int sinking = mixing && t->scroll < 20;
-    int layerTop = fill + 3 * t->scroll / 4;
-    const uint16_t *layer = sinking ? (const uint16_t *)(pack + images[LAYER + t->mix].offset) : NULL;
+    int layerVisible = depth && (!mixing || t->scroll < 20);
+    int layerTop = fill + (mixing ? 3 * t->scroll / 4 : 0);
+    Image mixImage = images[LAYER + t->mix];
+    const uint16_t *layer = layerVisible ? (const uint16_t *)(pack + mixImage.offset) : NULL;
     int rim = 0;
     /* Taper the fill along the two cup walls, keeping the clear lip visible. */
     for (int j = fill; j < y - 6; j++) {
@@ -166,10 +171,11 @@ static void drink(Ticket *t, int x, int y, int mixer) {
             int d = abs(i) * 32 / hw;
             int shadow = (d * d) / 13 + 7;
             Color base = line && columns[34 + i] >= 0 ? line[columns[34 + i]] : milk;
-            if (sinking && columns[34 + i] < 0 && j >= layerTop && j < layerTop + 16 && i >= -28 &&
-                i < 28) {
-                Color piece = expand4444(layer[(j - layerTop) * 56 + i + 28]);
-                base = blend(base, piece, (piece >> 24) * (20 - t->scroll) / 20);
+            if (layer && (!line || columns[34 + i] < 0) && j >= layerTop && j < layerTop + depth) {
+                int u = i + mixImage.w / 2;
+                Color piece = expand4444(layer[(j - layerTop) * mixImage.w + u]);
+                unsigned opacity = (piece >> 24) * (20 - min(t->scroll, 20)) / 20;
+                base = blend(base, piece, opacity);
             }
             Color c = blend(base, RGB(91, 54, 59), shadow);
             c = blend(c, WHITE, max(0, 50 - abs(i + 5) * 4));
@@ -180,7 +186,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
             screen[j][x + i] = c;
         }
     }
-    if (mixing) {
+    if (mixing || depth) {
         /* Keep the top edge the same color as the moving syrup. */
         for (int i = -rim + 1; i < rim; i++) {
             Color c = screen[fill][x + i];
@@ -189,9 +195,12 @@ static void drink(Ticket *t, int x, int y, int mixer) {
                 screen[fill - 2][x + i] = blend(c, WHITE, 76);
         }
     } else {
-        pill(x - w / 2 + 6, fill - 2, w - 12, 6, 3, blend(milk, WHITE, 44));
-        if (t->phase > ADDMIX)
-            center(LAYER + t->mix, x, fill + 7);
+        pill(x - rim + 1, fill - 2, rim * 2 - 1, 5, 2, blend(milk, WHITE, 44));
+    }
+    if ((t->phase == READY && (!t->flow || mixer) && !mixing) ||
+        (mixer && t->phase == MIXING && t->scroll < 10)) {
+        int id = SQUIRT + t->syrup * 24 + 23;
+        buildSlice(id, x, fill + 6 - images[id].h, fill - 4, fill + 7);
     }
 }
 #include "topping_draw.h"

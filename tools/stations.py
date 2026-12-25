@@ -28,7 +28,7 @@ def stations(add,label,fit,limit,sprite,pic,mount):
     d.rounded_rectangle((-4,-8,484,14),radius=8,fill='#313135',outline='#15151b',width=2)
     d.line((1,11,480,11),fill='#626266',width=2)
     label('RAIL');add(rail)
-    label('MOTOR');add(fit(sprite(2167).crop((0,0,156,100)),66,41))
+    label('MOTOR');add(fit(sprite(2132).crop((75,0,171,106)),66,41))
     label('BASE')
     for n in range(2):
         a=Image.new('RGBA',(68,56))

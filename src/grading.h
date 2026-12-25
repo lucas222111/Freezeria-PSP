@@ -27,6 +27,8 @@ static void gradeMeter(Ticket *t) {
         t->fillOffset =
             rounded(t->needle * AS_OFFSET_FILL_RANGE, AS_meterRange) - AS_OFFSET_FILL_RANGE / 2;
     }
+    if (t->phase == ADDMIX)
+        t->mixOffset = rounded(t->needle * 32, AS_meterRange) - 16;
     t->penalty += max(0, off - 4) * 3;
     if (abs(2 * t->needle - AS_meterRange) <= AS_meterRange / 10) {
         int amount = t->pos < 30 ? 100 : t->pos < 60 ? 50 : 25;

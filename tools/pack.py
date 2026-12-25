@@ -61,7 +61,7 @@ for n in range(1,9):add(fit(sprite(1176,n),32,31))
 label('SYRUP')
 for n in range(1,7):add(fit(sprite(1197,n),32,31))
 label('LAYER')
-for i in [4864,4930,4816,4792,4769,4733,4854,4894]:add(fit(sprite(i),56,16))
+for i in [4864,4930,4816,4792,4769,4733,4854,4894]:add(fit(sprite(i),64,32))
 label('TOP')
 for i in [542,955,548,4694,2248,4702,514,509,460,466,472,810,4885,4790,4731,4814]:
     a=sprite(i)
