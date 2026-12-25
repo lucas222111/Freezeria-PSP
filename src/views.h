@@ -113,8 +113,18 @@ static void render(void) {
         center(PAUSECARD, 240, 28);
         for (int i = 0; i < 5; i++)
             green(240, 67 + 36 * i, 192, options[i], menu == i);
-        bottomHint(menu > 2 ? "Unsaved work today will be lost.      X  Confirm      Circle  Back"
-                            : "X  Select      Start  Resume");
+        bottomHint("X  Select      Start  Resume");
+        break;
+    }
+    case CONFIRM_DAY: {
+        menuBG();
+        center(BLACK_CARD, 240, 133);
+        title(240, 52, 2, prevMenu == 3 ? "Restart day?" : "Leave day?");
+        mid(240, 92, 1, GOLD, practice ? "Practice" : fmt("Day %d", save.day));
+        mid(240, 119, 0, WHITE, fmt("%d / %d served     %s tips", served, total, cash(dayTips)));
+        mid(240, 145, 0, WHITE, practice ? "Your save is safe." : "Today's progress will be lost.");
+        bottomHint(prevMenu == 3 ? "Select  Restart day     Circle  Cancel"
+                                 : "Select  Leave day     Circle  Cancel");
         break;
     }
     case TRASH:

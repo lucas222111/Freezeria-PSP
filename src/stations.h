@@ -138,14 +138,12 @@ static void mixScreen(Ticket *t) {
     for (int i = 0; i < 4; i++) {
         int x = 133 + 67 * i, j = mixerUser(i);
         draw(BASE + owns(i + 1), x - 34, 163);
-        drawWhisk(j, x);
+        drawWhisk(i, j, x);
+        mixerCup(i, j, t, x, 181);
         if (j >= 0) {
             Ticket *v = jobs + j;
-            drink(v, x, 181 + v->flow * v->flow / 4, 1);
             if (v->heat)
                 rect(x - 20, 210, 40 * v->heat / 2000, 3, v->burned ? RED : GOLD);
-        } else if (i == selected && t && t->phase == READY) {
-            drink(t, x, 181, 1);
         }
         draw(MOTOR, x - 33, 34);
         int goal = j >= 0 ? jobs[j].order.blend : t ? t->order.blend : 1;
@@ -174,8 +172,8 @@ static void mixScreen(Ticket *t) {
         prompt(owns(selected + 1) ? "X  Stop     Circle  Boost" : "X  Stop at green");
     else if (t && abs(t->blend - target[t->order.blend]) <= 150)
         title(237, 232, 1, "X  Stop!");
-    else if (!t)
-        prompt("Square  Tickets");
+    else if (!t && !transferring(jobs + active))
+        prompt(taken > served ? "Square  Tickets" : "X  Go to Order");
 }
 #include "dispensers.h"
 static void topScreen(Ticket *t) {
@@ -248,10 +246,24 @@ static void topScreen(Ticket *t) {
     }
 }
 static void playView(void) {
-    if (station && (handheld || station != 2))
+    if (station && !transferring(jobs + active) && (handheld || station != 2))
         background(BACKGROUND + station, 0, 0);
     Ticket *t = jobs + active;
     int ready = served < taken;
+    if (ready && transferring(t)) {
+        if (handheld) {
+            background(BACKGROUND + 2, 0, 0);
+            mixScreen(NULL);
+        } else
+            flashMix(NULL);
+        outgoingCup(t);
+        if (handheld) {
+            rail();
+            ticket(&t->order, active);
+        } else
+            flashHud(t);
+        return;
+    }
     if (guide == 2)
         buildScreen(t);
     else if (guide == 4) {

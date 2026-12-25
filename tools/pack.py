@@ -101,7 +101,12 @@ catalog(declare,label,put,sprite,fit,limit,pic)
 print('Decor',art.tell())
 poses(declare,put,fit,lineup)
 from scenes import scenes
-scenes(declare,label,put,sprite,fit,limit,pic)
+def delta(words):
+    # Each entry reuses Image.offset. Width is the count of 16-bit words.
+    table.append((art.tell(),len(words),1))
+    art.write(np.asarray(words,dtype='<u2').tobytes())
+    if art.tell()%4:art.write(bytes(2))
+scenes(declare,label,put,sprite,fit,limit,pic,delta)
 print('Textures',art.tell())
 ranks=re.search(r'this.rankTitles = (\[.*?\])',(data/'UserData.as').read_text())[1]
 declare('static const char *const ranks[] = {'+ranks[1:-1]+'};')

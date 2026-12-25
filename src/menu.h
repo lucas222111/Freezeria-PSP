@@ -1,3 +1,7 @@
+#define FREEZERIA_VERSION "Alpha 9"
+static void versionLabel(void) {
+    text(8, 255, 3, RGB(223, 221, 214), FREEZERIA_VERSION);
+}
 static const char *workerName(int id) {
     return id ? "Penny" : "Alberto";
 }
@@ -52,6 +56,7 @@ static void titleView(void) {
         focusMark(240, 179 - wave(15) / 5);
     else
         focusMark(144 + (menu - 1) * 96, 219);
+    versionLabel();
     mid(240, 255, 3, WHITE, "X  Select      Triangle  Layout      Select  Sound");
 }
 static void fileView(void) {
@@ -164,6 +169,7 @@ static void rankCards(int summary) {
             center(RIBBON, 304, 63);
         mid(87, 239, 3, WHITE, fmt("%d / 80 badges", countMedals()));
         mid(393, 239, 3, WHITE, "Circle   Files");
+        versionLabel();
     } else {
         int sum = serviceQuality();
         int pose = rank() != oldRank ? 420 + min(frame - 15, 25)
@@ -284,6 +290,40 @@ static void giveOrder(void) {
     center(CONTINUE_GAME, 419, 254);
 }
 
+// Only one 48 KiB surface is needed even when display frames are skipped.
+static void reportSundae(int cue, int x) {
+    enum { width = 123, height = 199 };
+    static uint16_t glass[width * height];
+    static int shown = 13;
+    int next = clip(cue, 14, 140);
+    if (next < shown) {
+        memset(glass, 0, sizeof(glass));
+        shown = 13;
+    }
+    while (shown < next) {
+        Image a = images[DAY_GLASS + (++shown - 14)];
+        const uint16_t *p = (const uint16_t *)(pack + a.offset);
+        for (int i = 0; i + 2 <= a.w;) {
+            int at = p[i++], n = p[i++];
+            if (at + n > width * height || i + n > a.w)
+                break;
+            memcpy(glass + at, p + i, n * sizeof(*glass));
+            i += n;
+        }
+    }
+    int left = x - width / 2;
+    int bound = min(width, 480 - left);
+    for (int j = 0; j < height; j++) {
+        Color *out = screen[26 + j];
+        for (int i = max(0, -left); i < bound; i++) {
+            unsigned z = glass[j * width + i], alpha = z >> 12;
+            if (!alpha)
+                continue;
+            Color c = expand4444(z);
+            out[left + i] = alpha == 15 ? c : blend(out[left + i], c, alpha * 17);
+        }
+    }
+}
 static void reportView(void) {
     if (!reuseScene(BG_REPORT)) {
         rect(0, 0, 480, 272, INK);
@@ -296,24 +336,17 @@ static void reportView(void) {
                : sum >= 70 ? 287 + min(57, frame - 100)
                            : 345 + min(74, frame - 100);
     worker(save.worker, save.hat, pose, 141, 222, -158);
-    int x = 313 + max(0, 16 - frame) * 11;
-    int f = frame < 24 ? 0 : frame < 60 ? 1 : frame < 83 ? 2 : frame < 99 ? 3 : 4;
-    draw(DAY_GLASS + f, x - 61, 26);
-    if (frame >= 24 && frame < 82)
-        rect(x - 6 + wave(6) / 3, 0, 11, 61, RGB(251, 250, 248));
-    if (frame >= 83 && frame < 100)
-        for (int i = 0; i < 6; i++)
-            center(CREAM_BROWN, x + wave(11) - 5, (frame * 6 + i * 11) % 70);
-    if (frame >= 36)
+    const short *motion = reportMotion[min(frame, 190)];
+    int x = 313 + motion[0];
+    reportSundae(frame + 1, x);
+    if (motion[1])
         mid(x, 185, 3, INK, fmt("Customers  %d", total));
     for (int i = 0; i < 4; i++)
-        if (frame >= 46 + 12 * i)
+        if (motion[1] >= i + 2)
             mid(x, 173 - 12 * i, 3, colors[i],
                 fmt("%s  %d%%", i ? stations[i] : "Wait", dayScores[i] / total));
-    if (frame >= 112)
-        title(x, 111, 2, fmt("%d%%", sum));
-    if (frame >= 121)
-        center(PLACED, x + 6, 54 - max(0, 136 - frame) * 5);
+    if (motion[1] >= 6)
+        title(x, 111 + motion[2], 2, fmt("%d%%", sum));
     checker(0, 28);
     checker(226, 46);
     title(240, 3, 1, fmt("Day %d", save.day - 1));

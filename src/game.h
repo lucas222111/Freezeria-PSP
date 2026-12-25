@@ -11,6 +11,7 @@ enum {
     RESULT,
     SUMMARY,
     PAUSE,
+    CONFIRM_DAY,
     TRASH,
     ERASE,
     HELP,
@@ -49,7 +50,7 @@ typedef struct {
     uint8_t garnishAge[6], squeeze, spoonAge, returnTicks, returnTool;
     int8_t returnX, returnY;
     int id, phase, size, mix, syrup, aim, penalty, wait, blend, mixer, heat, burned;
-    int flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
+    int lastMotor, flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
     int points, before, drop, dropSlot, seat, lineWait;
     int selectionAge, spin, scroll, needle, direction, fillOffset, mixOffset, distribution[4][6];
     int walkX, walkFrame, still, activityTime, activityLength, activityStart;
@@ -153,8 +154,10 @@ static int readSave(int i, Career *s, const char *ext) {
     return 1;
 }
 static void loadSaves(void) {
+    // An interrupted rotation can leave the new, fully written file in .tmp.
     for (int i = 0; i < 3; i++)
-        if (!readSave(i, &saves[i], "sav") && !readSave(i, &saves[i], "bak"))
+        if (!readSave(i, &saves[i], "sav") && !readSave(i, &saves[i], "tmp") &&
+            !readSave(i, &saves[i], "bak"))
             memset(saves + i, 0, sizeof(Career));
 }
 static void persist(void) {
@@ -186,7 +189,7 @@ static int cupCached;
 static void go(int s) {
     if (s == RESULT)
         cupCached = 0;
-    if (s != PAUSE)
+    if (s != PAUSE && s != CONFIRM_DAY && !(s == PLAY && state == PAUSE))
         rewardTime = 0;
     state = s;
     frame = menu = toastTime = 0;
@@ -222,7 +225,7 @@ static void resetCup(Ticket *t) {
     t->activityLength = span;
     t->activityStart = pose;
     t->size = 1;
-    t->mixer = -1;
+    t->lastMotor = t->mixer = -1;
     t->aim = -45;
     t->cursor = 1;
     for (int i = 0; i < 6; i++)
@@ -425,6 +428,36 @@ static void arrive(void) {
 static int buildDuration(int phase) {
     return phase == PICKMIX ? 36 : phase == PICKSIR ? 24 : 29;
 }
+static int freeMixer(int first) {
+    for (int n = 0; n < 4; n++) {
+        int k = (first + n) % 4;
+        if (!motors[k].stopped && mixerUser(k) < 0)
+            return k;
+    }
+    return first;
+}
+static void visitStation(int dest) {
+    station = dest;
+    if (!dest || taken == served || destStation(jobs + active) == dest)
+        return;
+    // Keep the selected order if possible. Otherwise jump to work at this
+    // station, taking a blender in its scoring window before an idle cup.
+    int choice = -1, priority = -1;
+    for (int i = 0; i < taken; i++) {
+        Ticket *v = jobs + i;
+        if (v->phase == DONE || destStation(v) != dest)
+            continue;
+        int score = 0;
+        if (v->phase == MIXING)
+            score = inBlendZone(v) ? 5000 + v->blend - target[v->order.blend] : v->burned ? 4500 : 1;
+        if (score > priority) {
+            choice = i;
+            priority = score;
+        }
+    }
+    if (choice >= 0)
+        active = choice;
+}
 static void kitchen(void) {
     Ticket *t = &jobs[active];
     if (pressed & START) {
@@ -465,7 +498,7 @@ static void kitchen(void) {
     tickMotors();
     if (pressed & (L | R)) {
         toastTime = 0;
-        station = (station + (pressed & R ? 1 : 3)) % 4;
+        visitStation((station + (pressed & R ? 1 : 3)) % 4);
         sound(CLICK);
         return;
     }
@@ -534,13 +567,8 @@ static void kitchen(void) {
             t->phase++;
             t->pos = 0;
             t->flow = buildDuration(t->phase);
-            if (t->phase == READY) {
-                for (int i = 0; i < 4; i++)
-                    if (mixerUser(i) < 0) {
-                        t->sel = i;
-                        break;
-                    }
-            }
+            if (t->phase == READY)
+                t->sel = freeMixer(0);
         } else if (pressed & O) {
             t->phase--;
             t->pos = 0;
@@ -571,6 +599,7 @@ static void kitchen(void) {
                 toast("Blender busy. Pick a free one.");
             else {
                 t->mixer = t->sel;
+                motors[t->mixer].retract = 0;
                 t->flow = 12;
                 t->phase = MIXING;
                 sound(STARTMIX);
@@ -579,11 +608,12 @@ static void kitchen(void) {
         break;
     case MIXING:
         if (t->burned && (pressed & O)) {
-            t->mixer = -1;
+            detachCup(t);
             t->phase = READY;
+            t->sel = freeMixer((t->lastMotor + 1) % 4);
             t->flow = t->heat = t->burned = 0;
         } else if (pressed & X) {
-            t->mixer = -1;
+            detachCup(t);
             t->phase = TOPPING;
             t->selectionAge = 0;
             t->flow = 12;
@@ -593,6 +623,8 @@ static void kitchen(void) {
         }
         break;
     case TOPPING:
+        if (transferring(t) && ((pressed & (X | LEFT | RIGHT | UP | DOWN)) || abs(analog) > 35))
+            t->flow = 0;
         if (!t->pos)
             t->sel = unlockedChoice(t->sel, 11, 0, topsAt);
         if ((keys & (LEFT | RIGHT)) || abs(analog) > 35)
@@ -734,6 +766,7 @@ static void update(void) {
         if (pressed & O)
             go(FILES);
         else if (pressed & SELECT) {
+            remove(fmt("slot%d.tmp", slot + 1));
             remove(fmt("slot%d.bak", slot + 1));
             remove(fmt("slot%d.sav", slot + 1));
             loadSaves();
@@ -859,28 +892,40 @@ static void update(void) {
                 muted = !muted;
                 break;
             case 3:
-                if (practice) {
-                    practiceStart();
-                    break;
-                }
-                save = saves[slot];
-                startDay();
-                break;
             case 4:
-                if (practice) {
-                    practiceEnd();
-                    break;
-                }
-                guide = 0;
-                save = saves[slot];
-                go(HUB);
+                prevMenu = menu;
+                go(CONFIRM_DAY);
                 break;
             }
+        break;
+    case CONFIRM_DAY:
+        if (pressed & O) {
+            go(PAUSE);
+            menu = prevMenu;
+        } else if (pressed & START) {
+            go(PLAY);
+        } else if (pressed & SELECT) {
+            if (practice) {
+                if (prevMenu == 3)
+                    practiceStart();
+                else
+                    practiceEnd();
+            } else {
+                save = saves[slot];
+                if (prevMenu == 3)
+                    startDay();
+                else {
+                    guide = 0;
+                    go(HUB);
+                }
+            }
+        }
         break;
     case TRASH:
         if (pressed & O)
             go(PLAY);
         if (pressed & X) {
+            detachCup(jobs + active);
             resetCup(jobs + active);
             station = 1;
             go(PLAY);
@@ -927,7 +972,7 @@ static void update(void) {
             sound(GARNISH);
         if (frame == 145)
             sound(BOING);
-        if (frame >= 180 || (pressed & (X | START))) {
+        if (frame >= 191 || (pressed & (X | START))) {
             go(SUMMARY);
             sound(COINS);
         }

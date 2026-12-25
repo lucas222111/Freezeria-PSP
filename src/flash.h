@@ -46,7 +46,7 @@ static void flashBottom(int disabled) {
     for (int i = 0; i < 4; i++) {
         int x = 120 + i * 79;
         center((disabled ? TABS_OFF : TABS) + i, x, 256);
-        if (!disabled && station == i)
+        if (!disabled && (transferring(jobs + active) ? 2 : station) == i)
             rect(x - 24, 269, 48, 2, WHITE);
     }
     center(PAUSE_BTN, 445, 257);
@@ -56,7 +56,7 @@ static void flashBottom(int disabled) {
             center(ALERT, 120, 241);
         for (int k = 0; k < 4; k++) {
             int j = mixerUser(k);
-            if (j >= 0 && abs(jobs[j].blend - target[jobs[j].order.blend]) <= 150)
+            if (j >= 0 && (inBlendZone(jobs + j) || jobs[j].burned))
                 center(ALERT, 250 + 18 * k, 241);
         }
     }
@@ -102,12 +102,9 @@ static void flashMix(Ticket *t) {
     for (int i = 0; i < 4; i++) {
         int x = 111 + i * 76, j = mixerUser(i);
         draw(CLIP, x - 35, 37);
-        drawWhisk(j, x);
+        drawWhisk(i, j, x);
         draw(MIXER_HEAD, x - 35, 0);
-        if (j >= 0)
-            drink(jobs + j, x, 169 + jobs[j].flow * jobs[j].flow / 4, 1);
-        else if (selected == i && t && t->phase == READY)
-            drink(t, x, 169, 1);
+        mixerCup(i, j, t, x, 169);
         for (int k = 0; k < 3; k++) {
             if (owns(5 + k))
                 scaled(ALARMS + k, x + (k - 1) * 20, 59, 18, 18);
@@ -129,6 +126,13 @@ static void flashMix(Ticket *t) {
                 rect(x + k, y + 4, 1, 7, k + 30 < pos * 60 / 3600 ? c : RGB(46, 45, 50));
             }
         }
+        if (j >= 0 || selected == i) {
+            Ticket *v = j >= 0 ? jobs + j : t;
+            int mark = target[v->order.blend] * 60 / 3600 - 30;
+            int my = 70 - mark * mark / 255;
+            rect(x + mark - 2, my, 5, 11, INK);
+            rect(x + mark - 1, my + 1, 3, 9, GREEN);
+        }
         if (j >= 0) {
             Ticket *v = jobs + j;
             if (v->heat)
@@ -143,36 +147,51 @@ static void flashMix(Ticket *t) {
         if (j >= 0)
             alarmMotion(jobs + j, x + (jobs[j].order.blend - 1) * 20, 44);
         motorEffect(i, x, 57);
+        if (j >= 0 && taken - served > 1)
+            title(x - 21, 37, 3, fmt("%02d", j + 1));
         if (i == selected)
             focusMark(x, 41);
     }
     if (t && t->phase == READY)
-        title(227, 212, 0, "X  Start mixing");
+        title(227, 212, 0,
+              motors[selected].stopped   ? "Too hot"
+              : mixerUser(selected) >= 0 ? "Busy"
+                                         : "X  Start mixing");
+    else if (!t && !transferring(jobs + active) && !guide)
+        title(227, 212, 3,
+              served < taken ? fmt("X  Go to %s", stations[destStation(jobs + active)]) : "X  Order");
     else if (t)
         title(227, 212, 0,
-              t->burned ? "Circle  Move cup"
-              : abs(t->blend - target[t->order.blend]) <= 150
-                  ? "X  Stop!"
-
-                  : fmt("X  Stop at %s%s", blends[t->order.blend],
-                        owns(t->mixer + 1) ? "    O  Boost" : ""));
+              t->burned                           ? "Circle  Move cup"
+              : inBlendZone(t)                    ? "X  Stop!"
+              : t->blend > target[t->order.blend] ? "X  Stop (late)"
+                                                  : fmt("X  Stop at %s%s", blends[t->order.blend],
+                                                        owns(t->mixer + 1) ? "    O  Boost" : ""));
 }
 static void flashHud(Ticket *t) {
     draw(LINE, 0, 0);
-    int k = 0;
-    for (int i = 0; i < taken; i++)
-        if (i != active && jobs[i].phase != DONE) {
-            int x = 22 + k++ * 42;
-            scaled(ORDERSLIP, x, 39, 35, 66);
-            mid(x, 7, 3, RED, fmt("%02d", i + 1));
-            for (int j = 0; j < jobs[i].order.count; j++)
-                scaled(TOP + jobs[i].order.top[j], x, 40 - j * 6, 10, 6);
-            scaled(MIXIN + jobs[i].order.mix, x - 8, 55, 12, 12);
-            scaled(SYRUP + jobs[i].order.syrup, x + 8, 55, 12, 12);
-        }
+    // Keep the controls and alarm dials clear even with seven other open orders.
+    int count = taken - served - 1;
+    for (int i = 0, k = 0; i < taken; i++) {
+        Ticket *v = jobs + i;
+        if (i == active || v->phase == DONE)
+            continue;
+        int x = 186 + (2 * k++ - count + 1) * 16;
+        int ready = inBlendZone(v), y = 3 + (ready ? wave(8) / 3 : 0);
+        scaled(ORDERSLIP, x, y + 16, 28, 34);
+        mid(x, y, 3, RED, fmt("%02d", i + 1));
+        scaled(MIXIN + v->order.mix, x - 6, y + 20, 11, 11);
+        scaled(SYRUP + v->order.syrup, x + 6, y + 20, 11, 11);
+        Color c = v->burned ? RED : ready ? GREEN : colors[destStation(v)];
+        rect(x - 12, y + 27, 24, 4, INK);
+        int w = v->phase == MIXING && !ready ? min(22, 1 + 21 * v->blend / target[v->order.blend]) : 22;
+        rect(x - 11, y + 28, w, 2, c);
+    }
     if (taken > served)
         flashTicket(&t->order, active);
     flashBottom(0);
+    if (transferring(t))
+        return;
     if (!guide && (station == 1 || station == 3))
         draw(TRASH_BTN, 11, 215);
     if (station == 3 && (!guide || t->phase == SERVE))

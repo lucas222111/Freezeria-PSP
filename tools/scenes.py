@@ -2,7 +2,7 @@
 from rig import *
 from PIL import ImageOps,ImageDraw
 import base64,re,io
-def scenes(declare,label,put,sprite,fit,limit,pic):
+def scenes(declare,label,put,sprite,fit,limit,pic,delta):
     label('ANNOUNCE')
     for i in [2178,2193,2227]:
         raw=(root/'shapes'/('%d.svg'%i)).read_text()
@@ -59,16 +59,45 @@ def scenes(declare,label,put,sprite,fit,limit,pic):
     for f in [1,60]:put(limit(sprite(4626,f),38,19))
     label('SURF')
     for i in (4585,4602,4615):put(limit(sprite(i),23,42))
+    # endofday_taco_holder: keep the Flash pour, toppings, and cherry bounce.
+    # Save just the changed pixel spans, in display order, after removing
+    # the authoring text fields. The player draws their actual daily scores.
+    report=list(timeline(775))
+    assert len(report)==191
+    declare('static const short reportMotion[][3]={')
+    for display in report:
+        fields={j:m for j,m,_ in display}
+        dx=round((fields[646][0,2]-234)*.466)
+        count=sum(fields[j][0,2]<500 for j in (748,750,752,754,756,758))
+        dy=round((fields[758][1,2]-65)*.466)
+        declare('{%d,%d,%d},'%(dx,count,dy))
+    declare('};')
     label('DAY_GLASS')
-    # Drop authoring-time text fields. The C renderer prints the current scores.
-    for f in [14,43,70,92,110]:
+    last=np.zeros(123*199,dtype='u2')
+    quality=sprite(775,113,False).crop((90,598,230,680))
+    for f in range(14,141):
         a=sprite(775,f,False).crop((28,445,292,871))
-        if f>20:
-            for y in range(247,367):
-                dx=round(29+(y-247)*.163)
-                if y>= {43:310,70:252,92:246,110:246}[f]:
-                    a.paste((250,248,245,255),(dx,y,264-dx,y+1))
-        put(fit(a,123,199))
+        if f>=114:a.paste(quality,(62,153))
+        for cue,y in [(35,355),(44,330),(55,306),(65,282),(75,258)]:
+            if f<cue:break
+            for v in range(y-12,y+12):
+                inset=round(29+(v-247)*.163)
+                a.paste((250,248,245,255),(inset,v,264-inset,v+1))
+        rgba=np.asarray(fit(a,123,199),dtype='u2')>>4
+        now=(rgba[:,:,0]|(rgba[:,:,1]<<4)|(rgba[:,:,2]<<8)|(rgba[:,:,3]<<12)).ravel()
+        now[now<4096]=0
+        # Ignore low-bit shimmer in unchanged glass, retaining 4-bit colours.
+        changed=np.flatnonzero((now^last)&0xfeee)
+        words=[]
+        if len(changed):
+            cuts=np.flatnonzero(np.diff(changed)>3)
+            starts=np.r_[changed[0],changed[cuts+1]]
+            ends=np.r_[changed[cuts]+1,changed[-1]+1]
+            for start,end in zip(starts.tolist(),ends.tolist()):
+                words.extend([start,end-start])
+                words.extend(now[start:end].tolist())
+                last[start:end]=now[start:end]
+        delta(words)
     label('DAY_BACK')
     put(fit(sprite(645),120,50))
     label('CLOSING')

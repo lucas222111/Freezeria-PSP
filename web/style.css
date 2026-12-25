@@ -51,6 +51,8 @@ details p { margin: 0 0 16px; color: var(--muted); font-size: 15px }
 pre,code { font: .9em/1.6 ui-monospace,Consolas,monospace; color: var(--ink); background: var(--hover); padding: 2px 4px; border-radius: 5px; overflow-wrap: anywhere }
 pre { padding: 12px 16px; border-radius: 10px; overflow: auto; max-height: 180px; white-space: pre-wrap }
 footer { color: var(--muted); text-align: center; font-size: 13px; margin: 18px 20px 25px; text-wrap: balance }
+footer { position: relative; padding-inline: 72px }
+.version { position: absolute; left: 6px; bottom: 0; font-weight: 500; font-variant-numeric: tabular-nums }
 @media(max-width:540px) {
   main { padding: 40px 0 }
   .intro { max-width: 340px; font-size: 15px; margin: 12px auto 24px }

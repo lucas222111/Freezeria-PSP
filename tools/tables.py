@@ -77,7 +77,7 @@ def convert(header):
         block.extend(data.tobytes())
         block.extend(bytes((maximum-count)*stride*data.itemsize))
         block.extend(bytes(-len(block)%4))
-    if len(strings)>32768 or len(arrays)!=47:
+    if len(strings)>32768 or len(arrays)!=48:
         raise ValueError(f'Unsupported layout with {len(arrays)} tables, {len(strings)} text bytes')
     layout=dict(defines=defines, arrays=arrays, pool=len(block))
     block.extend(strings)

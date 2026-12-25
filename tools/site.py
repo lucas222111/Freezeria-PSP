@@ -7,6 +7,9 @@ import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+version = (root/'src/menu.h').read_text(encoding='utf-8').split('#define FREEZERIA_VERSION "')[1].split('"')[0]
+if f'<span class="version">{version}</span>' not in (root/'web/index.html').read_text(encoding='utf-8'):
+    raise ValueError('Website version must match the PSP menu')
 out = root / 'dist'
 deps = root / 'node_modules'
 vendor = out / 'vendor'
@@ -33,4 +36,22 @@ shutil.copyfile(deps/'mpg123-decoder/dist/mpg123-decoder.min.js',vendor/'mpg123-
 with zipfile.ZipFile(out/'tools.zip','w',zipfile.ZIP_DEFLATED) as z:
     for name in 'browser catalog interface mixing motion pack poses rig scenes stations tables toppings training'.split():
         z.write(root/'tools'/(name+'.py'),'tools/'+name+'.py')
+# Version dependencies from the worker out to the entry point. A returning
+# browser must load the matching packer, C program and table layout together.
+def version_links(page, dependencies):
+    path = out / page
+    source = path.read_text(encoding='utf-8')
+    for name in dependencies:
+        digest = hashlib.sha256((out/name).read_bytes()).hexdigest()[:16]
+        ref = '"' + name + '"' if page.endswith('.html') else "'" + name + "'"
+        if page == 'worker.js':
+            ref = 'resource(' + ref + ')'
+        if source.count(ref) != 1:
+            raise ValueError(f'Missing reference to {name} in {page}')
+        source = source.replace(ref, ref.replace(name, name + '?v=' + digest))
+    path.write_text(source, encoding='utf-8', newline='\n')
+
+version_links('worker.js', ['tools.zip','layout.json','engine.zip'])
+version_links('app.js', ['worker.js'])
+version_links('index.html', ['app.js','style.css'])
 print('Ready to serve dist/')

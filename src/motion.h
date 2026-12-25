@@ -83,16 +83,17 @@ static void alarmMotion(Ticket *v, int x, int y) {
         center(BELL_RING + age % 21, x, y);
 }
 
-/* Clip 2109 contains an up pose and a seven-frame descent. Its spin is
-   independent of its vertical travel. Keep the shaft connected to the motor. */
-static void drawWhisk(int index, int x) {
-    int pose = 6;
-    if (index >= 0) {
-        Ticket *t = jobs + index;
-        pose = clip(7 + (12 - t->flow) / 2, 7, 13);
-        int shaft = 10 + (pose - 7) * 6;
-        rect(x - 1, 62, 3, shaft, RGB(66, 58, 53));
-        rect(x, 62, 1, shaft, RGB(223, 220, 209));
+/* Clip 2109 starts with the seven-frame retraction. The second half
+   lowers the spindle once the cup has settled on the motor base. */
+static void drawWhisk(int k, int index, int x) {
+    int pose = motors[k].retract ? 7 - motors[k].retract : 6;
+    if (index >= 0)
+        pose = clip(13 - jobs[index].flow, 7, 13);
+    // The translated sprite has a transparent leading edge. Bridge it to the housing.
+    static const unsigned char shaft[] = {50, 51, 39, 26, 13, 0, 0, 0, 19, 33, 43, 49, 51, 50};
+    if (shaft[pose]) {
+        rect(x - 1, 54, 3, shaft[pose] + 2, RGB(66, 58, 53));
+        rect(x, 54, 1, shaft[pose] + 2, RGB(223, 220, 209));
     }
     draw(SPINDLE + pose, x - 7, 54);
 }

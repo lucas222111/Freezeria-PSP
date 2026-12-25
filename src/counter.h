@@ -148,7 +148,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     fill = clip(fill, top + 4, y - 8);
     Color milk = RGB(243, 241, 237);
     if (mixer && t->phase == MIXING) {
-        int reach = clip(fill - top - 4, 0, max(0, 12 - t->flow) * 4);
+        int reach = clip(fill - top - 4, 0, max(0, 6 - t->flow) * 9);
         rect(x - 1, top + 4, 3, reach, RGB(89, 76, 74));
         rect(x, top + 4, 1, reach, WHITE);
     }
@@ -202,6 +202,24 @@ static void drink(Ticket *t, int x, int y, int mixer) {
         int id = SQUIRT + t->syrup * 24 + 23;
         buildSlice(id, x, fill + 6 - images[id].h, fill - 4, fill + 7);
     }
+}
+static void mixerCup(int i, int index, Ticket *selection, int x, int y) {
+    if (index >= 0) {
+        Ticket *v = jobs + index;
+        // The preview rests in front of the cradle, then seats before the spindle descends.
+        int f = max(0, v->flow - 6);
+        drink(v, x, y + f * f / 3, 1);
+    } else if (selection && selection->phase == READY && i == selection->sel) {
+        drink(selection, x, y + 12, 1);
+    }
+}
+static void outgoingCup(Ticket *t) {
+    int f = 12 - t->flow;
+    int start = handheld ? 133 + 67 * t->lastMotor : 111 + 76 * t->lastMotor;
+    int end = handheld ? 291 : 322;
+    int x = start + (end - start) * f * f / 36;
+    int y = (handheld ? 181 : 169) + f * (f - 2) * 2;
+    drink(t, x, y, 1);
 }
 #include "topping_draw.h"
 static void cup(Ticket *t, int x, int y) {

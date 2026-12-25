@@ -1,4 +1,4 @@
-# Freezeria for PSP
+# Freezeria for PSP - Alpha 9
 
 An unofficial homebrew port of Papa's Freezeria for the PSP, including the original 32 MB PSP-1000.
 
