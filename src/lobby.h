@@ -102,17 +102,17 @@ static void serveCounter(void) {
     rect(0, 177, 480, 42, RGB(0, 183, 0));
     rect(0, 177, 480, 2, RGB(0, 97, 5));
     rect(0, 217, 480, 6, RGB(0, 112, 0));
-    int impact = state == RESULT ? tipTime(jobs + active) + resultTime(jobs + active, AS_waitTipMax) : 0;
-    if (state == RESULT && jobs[active].tip && frame >= impact)
-        center(JAR_ANIM + min(12, frame - impact), 339, 174);
-    else
-        center(TIPS_JAR, 338, 177);
+    Ticket *t = jobs + active;
+    int age = state == RESULT ? frame - tipImpact(t) : 0;
+    int amount = dayTips - (age < 0 ? t->tip : 0);
+    const short *p = jarBounce[t->tip ? clip(age, 0, 12) : 0];
+    blit(JAR_FILL + jarLevel(amount), 338 - p[0] / 2, 211 + p[2] - p[1], p[0], p[1], 0);
 }
 static void conversation(void) {
     Ticket *t = jobs + active;
     Recipe *o = &t->order;
     lobby(0);
-    int n = speechStep(t), speaking = n >= 0 && n < 4 + o->count + o->places / 3;
+    int n = speechStep(t), speaking = n >= 0 && n < orderParts(t);
     int beat = speaking ? (frame - AS_shorterTimingSpacing) % orderSpacing(t) : 0;
     actor(t->id, speaking ? Guest_takeorder + beat : Guest_stand, 277, 262, 213);
     serveCounter();
@@ -123,6 +123,8 @@ static void conversation(void) {
            69, 286, 191);
     title(227, 185, 1, o->name);
     stars(188, 210, save.stars[t->id]);
+    if (save.stars[t->id] >= 5)
+        scaled(SEALS + save.stars[t->id] / 5 - 1, 296, 202, 32, 32);
     if (speaking) {
         int icon = n == 0             ? GLASS + o->size
                    : n == 1           ? MIXIN + o->mix
@@ -136,8 +138,10 @@ static void conversation(void) {
         int w = (box[2] - box[0]) / 2, h = (box[3] - box[1]) / 2;
         scaled(SPEECH + closer, x + 12, y, w, h);
         if (icon) {
-            int h = n == 3 ? 25 : 40;
-            scaled(icon, x, y, min(44, images[icon].w * h / images[icon].h), h);
+            int zoom = min(100, 100 * h / (closer ? 89 : 75));
+            int scale =
+                min(44 * 256 / images[icon].w, (n == 3 ? 25 : 40) * 256 / images[icon].h) * zoom / 100;
+            scaled(icon, x, y, (images[icon].w * scale + 128) >> 8, (images[icon].h * scale + 128) >> 8);
         } else
             for (int j = 0; j < 3; j++) {
                 int a = o->place[(n - 4 - o->count) * 3 + j];

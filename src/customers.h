@@ -105,8 +105,11 @@ static int orderSpacing(Ticket *t) {
 static int speechStep(Ticket *t) {
     return frame < AS_shorterTimingSpacing ? -1 : (frame - AS_shorterTimingSpacing) / orderSpacing(t);
 }
+static int orderParts(Ticket *t) {
+    return 4 + t->order.count + t->order.places / 3;
+}
 static int talkLength(Ticket *t) {
-    return 2 * AS_shorterTimingSpacing + (4 + t->order.count + t->order.places / 3) * orderSpacing(t);
+    return 2 * AS_shorterTimingSpacing + orderParts(t) * orderSpacing(t);
 }
 static int resultTime(Ticket *t, int base) {
     return base * (5 - t->before / 5) / 5;
@@ -117,8 +120,17 @@ static int reactionTime(Ticket *t) {
 static int tipTime(Ticket *t) {
     return reactionTime(t) + resultTime(t, AS_waitReactMax);
 }
+static int tipImpact(Ticket *t) {
+    return tipTime(t) + resultTime(t, AS_waitTipMax);
+}
+static int jarLevel(int cents) {
+    return cents <= 0 ? 0 : clip((cents + 299) / 300, 2, 10) - 1;
+}
+static int tipCoins(Ticket *t) {
+    return t->tip ? clip(t->avg / 10 - 4, 1, 5) : 0;
+}
 static int turnTime(Ticket *t) {
-    return tipTime(t) + resultTime(t, AS_waitTipMax) + AS_waitTipTotalMax;
+    return tipImpact(t) + AS_waitTipTotalMax;
 }
 static int arrivalGap(void) {
     return min(1500, 9000 / (total - 1));

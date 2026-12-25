@@ -51,12 +51,19 @@ def training(declare,label,put,sprite,fit):
         boxes=[sprite(idx,f,False).getbbox() for f in range(1,20)]
         declare('{'+','.join('{%d,%d,%d,%d}'%b for b in boxes)+'},')
     declare('};')
-    label('JAR_ANIM')
-    for f in range(1,14):
-        # Match the 67px resting jar and retain all motion inside its canvas.
-        a=sprite(990,f,False)
-        scale=67/sprite(989).height
-        put(fit(a,round(a.width*scale),round(a.height*scale)))
+    # Keep ten fill levels. The bounce scales this one texture about its base.
+    label('JAR_FILL')
+    jar=sprite(989)
+    glass=np.asarray(jar).astype('i2')
+    for f in range(1,11):
+        coins=sprite(986,f,False)
+        overlay=Image.new('RGBA',jar.size)
+        overlay.alpha_composite(coins,(2,26))
+        # Only the clear glass transmits the coin colour. Keep the paper label intact.
+        alpha=np.asarray(overlay.getchannel('A')).astype('u2')
+        alpha=np.where((glass[:,:,0]-glass[:,:,2]<12)&(glass[:,:,0]>160),alpha*135//255,0)
+        overlay.putalpha(Image.fromarray(alpha.astype('u1')))
+        put(fit(Image.alpha_composite(jar,overlay),49,67))
     # MixScreen runs the 40-frame colour changes on the rotating dial.
     label('DIAL')
     for f in range(1,41):

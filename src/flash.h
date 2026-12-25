@@ -2,8 +2,10 @@
 static void flashTicket(Recipe *o, int index) {
     int x = 430;
     int visible = state == TALK ? speechStep(jobs + active) : 100;
-    draw(ORDERSLIP, x - 48, 7);
-    text(x - 42, 11, 1, RGB(231, 143, 148), fmt("%02d", index + 1));
+    int lift = visible < 0 ? max(0, 10 - frame) : 0;
+    int y = 7 - 2 * lift * lift;
+    draw(ORDERSLIP, x - 48, y);
+    text(x - 42, y + 4, 1, RGB(231, 143, 148), fmt("%02d", index + 1));
     if (visible < 0)
         return;
     int step = o->count + o->places / 3 > 5 ? 14 : 16;

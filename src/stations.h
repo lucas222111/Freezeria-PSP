@@ -14,9 +14,7 @@ static void label(int x, int y, int w, const char *s) {
 #include "motion.h"
 static void stars(int x, int y, int n) {
     for (int i = 0; i < 5; i++) {
-        pill(x + i * 20 - 8, y - 8, 16, 16, 8, RGB(214, 196, 172));
-        if (i < (n ? (n - 1) % 5 + 1 : 0))
-            center(STAR, x + i * 20, y);
+        center(i < (n ? (n - 1) % 5 + 1 : 0) ? STAR : STAR_GRAY, x + i * 20, y);
     }
 }
 #include "counter.h"

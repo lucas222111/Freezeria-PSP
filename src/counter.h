@@ -210,8 +210,8 @@ static void cup(Ticket *t, int x, int y) {
 
     if (t->phase < TOPPING)
         return;
-    if (t->phase >= SERVE) {
-        const short *pose = spoonMotion[t->size][t->phase == DONE ? 15 : t->spoonAge];
+    if (t->phase == SERVE) {
+        const short *pose = spoonMotion[t->size][t->spoonAge];
         center(SERVING_SPOON + pose[2], x + 12 + pose[0], rim - 31 + pose[1]);
     }
     drawToppings(t, x, rim);

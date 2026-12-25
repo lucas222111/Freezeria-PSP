@@ -1,4 +1,19 @@
 static int propVariant;
+static Color servedCup[70][34];
+// Customer.cupholder sits between the forearm and the fingers in the Flash display list.
+// Cup.moveToGiveOrder places the base 301 authoring units below that registration point.
+static void heldSundae(const struct Placement *q, int cx, int feet, float scale) {
+    int left = cx - 17 + (int)(scale * (q->x / 16.f - 79 + 301 * q->b / 4096.f));
+    int top = feet - 70 + (int)(scale * (q->y / 16.f - 323 + 301 * q->d / 4096.f));
+    for (int j = max(0, -top); j < min(70, 272 - top); j++)
+        for (int i = max(0, -left); i < min(34, 480 - left); i++) {
+            Color c = servedCup[j][i];
+            if (c) {
+                Color *d = &screen[top + j][left + i];
+                *d = (c >> 24) == 255 ? c : blend(*d, c, c >> 24);
+            }
+        }
+}
 /* Flash registration points are in stage pixels. Body-part textures are half size.
    Invert the placement once, then step through the source with fixed point arithmetic. */
 static void actor(int who, int pose, int cx, int feet, int height) {
@@ -6,6 +21,11 @@ static void actor(int who, int pose, int cx, int feet, int height) {
     float scale = abs(height) / 330.0f, flip = height < 0 ? -1.f : 1.f;
     for (int n = offsets[frameNo]; n < offsets[frameNo + 1]; n++) {
         const struct Placement *q = placements + n;
+        if (q->key == CUP_ANCHOR) {
+            if (state == RESULT && cupCached)
+                heldSundae(q, cx, feet, scale);
+            continue;
+        }
         int piece = costumes[who][q->key];
         if (piece == prop636[0])
             piece = prop636[propVariant];

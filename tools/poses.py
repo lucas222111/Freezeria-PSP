@@ -16,7 +16,8 @@ def poses(declare,put,fit,lineup):
             if model==641:seen.update(cues.get(f,{}))
             foot=0
             for j,m,n in display:
-                if j==623 or not j:continue
+                # Keep the real cupholder in the customer's tasting and reaction poses.
+                if not j or (j==623 and not (435<=f<=816 or 1511<=f<=1570)):continue
                 if j==620:foot+=1
                 mode={620:'front_shoe' if foot==2 else 'back_shoe',624:'fronthand',619:'backhand',626:'eyes',627:'mouth'}.get(j)
                 sub=int(seen.get(mode,1))
@@ -29,6 +30,7 @@ def poses(declare,put,fit,lineup):
                 partsByFrame.append('{%d,%d,%d,%d,%d,%d,%d}'%row)
             frames.append(len(partsByFrame))
     assert frames[-1]<65536
+    declare('#define CUP_ANCHOR '+str(keys[(623,1)]))
     declare('static const unsigned short offsets[]={'+','.join(map(str,frames))+'};')
     declare('static const struct Placement {short key,a,b,c,d,x,y;} placements[]={\n'+',\n'.join(partsByFrame)+'};')
     cache={}
@@ -58,7 +60,7 @@ def poses(declare,put,fit,lineup):
         row=[]
         for j,f in keys:
             if j in parts:i=names.get('customer_'+who+'_'+parts[j])
-            elif j in (647,667):i=None
+            elif j in (623,647,667):i=None
             else:i=j
             row.append(piece(i,f))
         lookup.append(row)

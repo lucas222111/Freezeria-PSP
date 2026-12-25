@@ -187,13 +187,25 @@ static void rankCards(int summary) {
 }
 static void giveOrder(void) {
     Ticket *t = jobs + active;
-    static Color servedCup[106][50];
     if (!cupCached) {
-        rect(102, 0, 100, 212, 0);
-        cup(t, 152, 210);
-        for (int j = 0; j < 106; j++)
-            for (int i = 0; i < 50; i++)
-                servedCup[j][i] = screen[j * 2][102 + i * 2];
+        // Downsample just once. Keep coverage for fine garnishes and the glass rim.
+        rect(101, 0, 102, 210, 0);
+        cup(t, 152, 209);
+        for (int j = 0; j < 70; j++)
+            for (int i = 0; i < 34; i++) {
+                unsigned r = 0, g = 0, b = 0, n = 0;
+                for (int k = 0; k < 9; k++) {
+                    Color c = screen[j * 3 + k / 3][101 + i * 3 + k % 3];
+                    if (!c)
+                        continue;
+                    r += c & 255;
+                    g += (c >> 8) & 255;
+                    b += (c >> 16) & 255;
+                    n++;
+                }
+                servedCup[j][i] =
+                    n ? (r / n) | ((g / n) << 8) | ((b / n) << 16) | ((n * 255 / 9) << 24) : 0;
+            }
         cupCached = 1;
     }
     lobby(0);
@@ -204,19 +216,15 @@ static void giveOrder(void) {
                    : t->avg >= 60 ? Guest_worried
                    : t->avg >= 50 ? Guest_upset
                                   : Guest_pissed;
-    int end = t->avg >= 90   ? 481
+    // customerMC stops at 480. Pose 481 is a separate publicity pose.
+    int end = t->avg >= 90   ? 480
               : t->avg >= 80 ? 528
               : t->avg >= 70 ? 588
               : t->avg >= 60 ? 666
               : t->avg >= 50 ? 761
                              : 816;
     actor(t->id, frame < react ? Guest_look + min(59, frame) : min(end, reaction + frame - react), 243,
-          245, 187);
-    int trayX = 156 - max(0, 16 - frame) * 5;
-    for (int j = 0; j < 106; j++)
-        for (int i = 0; i < 50; i++)
-            if (servedCup[j][i])
-                screen[87 + j][trayX + i] = servedCup[j][i];
+          224, 187);
     serveCounter();
     int turn = turnTime(t);
     int pose = served == total && frame >= turn ? Worker_turnaround + min(25, frame - turn)
@@ -227,6 +235,15 @@ static void giveOrder(void) {
     title(230, 178, 1, t->order.name);
     int scoreStars = frame < react ? t->before : save.stars[t->id];
     scoreStarsView(t, react, scoreStars);
+    // Draw coins behind the score balloons, ending at the mouth of the jar.
+    int coins = tipCoins(t), age = frame - tipImpact(t);
+    if (coins && frame >= tip && age < 0) {
+        int f = (frame - tip) * 26 / resultTime(t, AS_waitTipMax);
+        const short *row = tipDrops[(coins - 1) * 26 + f];
+        for (int i = 0; i < 5; i++, row += 2)
+            if (row[1])
+                scaled(FLIP_COIN + (f + i * 2) % 6, 338 + row[0], row[1], 16, 17);
+    }
     if (frame >= reveal) {
         int at = min(38, (frame - reveal) * 30 / resultTime(t, AS_waitBubblesMax));
         for (int i = 0; i < 4; i++) {
@@ -240,16 +257,13 @@ static void giveOrder(void) {
         }
     }
     if (frame >= tip) {
-        int f = min(16, (frame - tip) * 16 / resultTime(t, AS_waitTipMax));
-        if (f < 16 && t->tip)
-            center(FLIP_COIN + (frame - tip) % 6, 239 + 6 * f, 113 - 7 * f + f * f * 3 / 5);
-        if (f == 16) {
-            int age = frame - tip - resultTime(t, AS_waitTipMax);
-            if (t->tip) {
-                int size = checkMotion[min(age + 2, 40)][0];
-                scaled(BONUS_SHAPE, 397, 116, size * 89 / 100, size * 54 / 100);
-            }
-            title(397, 105, 1, cash(t->tip));
+        if (age >= 0) {
+            const short *burst = tipBurst[min(age + 1, 46)];
+            int x = 402 + burst[1], y = 123 + burst[2], size = burst[0];
+            if (t->tip && size)
+                scaled(BONUS_SHAPE, x, y, size * 86 / 100, size * 53 / 100);
+            if (!t->tip || size >= 70)
+                title(402, y - 11, 1, cash(t->tip));
         }
         if (t->before / 5 < scoreStars / 5)
             title(238, 36, 1, scoreStars == 5 ? "Bronze!" : scoreStars == 10 ? "Silver!" : "Gold!");

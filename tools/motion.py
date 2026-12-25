@@ -50,6 +50,25 @@ def motion(declare,label,put,sprite,fit,limit):
     for symbol,size in [(1030,18),(1034,40)]:
         for f in range(1,11):put(fit(sprite(symbol,f,False),size,size))
 
+    # GiveOrderScreen selects a one-to-five coin clip from the customer grade.
+    # Registration points are in the jar's local space. Zero pairs mean no coin.
+    rows=[]
+    for symbol in range(991,996):
+        clip=list(timeline(symbol))
+        assert len(clip)==26
+        for display in clip:
+            row=[]
+            for i,m,_ in display:
+                if i==421:row.extend([(m[0,2]-11)*.82,m[1,2]*.465])
+            assert len(row)<=10
+            rows.append(row+[0]*(10-len(row)))
+    track('tipDrops',rows)
+    track('jarBounce',[[m[0,0]*49,m[1,1]*67,(m[1,2]-95)*.7]
+                       for display in timeline(990) for i,m,_ in display if i==989])
+    track('tipBurst',[[0 if m[0,2]>200 else m[0,0]*100,
+                        (m[0,2]+52*m[0,0]-52)*.76,(m[1,2]+37*m[1,1]-37)*.76]
+                      for display in timeline(1002) for i,m,_ in display if i==999])
+
     # The score bubbles share a single reveal cue starting on frame 70.
     rows=[]
     for display in list(timeline(1020))[69:]:

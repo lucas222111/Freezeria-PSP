@@ -794,7 +794,8 @@ static void update(void) {
         break;
     case TALK:
         if (frame >= AS_shorterTimingSpacing &&
-            (frame - AS_shorterTimingSpacing) % orderSpacing(jobs + active) == 0)
+            (frame - AS_shorterTimingSpacing) % orderSpacing(jobs + active) == 0 &&
+            speechStep(jobs + active) < orderParts(jobs + active))
             sound(36);
         if (frame >= talkLength(jobs + active) || (pressed & (X | START))) {
             station = 1;
@@ -897,9 +898,10 @@ static void update(void) {
         }
         if (frame == reactionTime(jobs + active) + 9 && jobs[active].avg >= 80)
             sound(GETSTAR);
-        if (frame == tipTime(jobs + active) + resultTime(jobs + active, AS_waitTipMax) &&
-            jobs[active].tip)
-            sound(COINS);
+        if (frame == tipTime(jobs + active) && jobs[active].tip)
+            sound(tipCoins(jobs + active) < 3 ? 41 : COINS);
+        if (frame == tipImpact(jobs + active) && jobs[active].tip)
+            sound(BOING);
         if ((pressed & X) ||
             frame >= turnTime(jobs + active) + (served == total ? AS_waitEndingMax : 0)) {
             if (guide)
