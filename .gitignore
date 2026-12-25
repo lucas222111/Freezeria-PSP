@@ -1,0 +1,21 @@
+/build/
+/dist/
+/node_modules/
+/release/
+/assets/
+/previews/
+/Papa's Freezeria/
+__pycache__/
+*.pyc
+*.sav
+*.bak
+*.swf
+*.dat
+*.PBP
+*.zip
+!web/engine.zip
+*.prx
+*.elf
+*.mp3
+*.wav
+.env*

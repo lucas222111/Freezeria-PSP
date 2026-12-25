@@ -1,0 +1,10 @@
+{
+  "name": "freezeria-psp-builder",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "mpg123-decoder": "1.0.3",
+    "pyodide": "0.29.3"
+  }
+}

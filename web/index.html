@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Build the unofficial Papa’s Freezeria homebrew port for PSP from your own decompiled Flash files.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Freezeria for PSP — lucas222111</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="author" href="https://github.com/lucas222111">lucas222111</a>
+  <a class="repo" href="https://github.com/lucas222111/Freezeria-PSP">View on GitHub
+    <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+  </a>
+</header>
+<main>
+  <h1><img src="mark.svg" width="50" height="54" alt=""><span id="heading">Freezeria for PSP</span></h1>
+  <p class="intro">Build the homebrew port from your own Papa’s Freezeria Flash files.</p>
+  <section id="drop" aria-label="Package builder">
+    <div id="choose">Drop your decompiled folder or ZIP here</div>
+    <div id="selection" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8q1 0 1 1v10q0 2-2 2H5q-2 0-2-2V7Zm0 3h18"/></svg>
+      <div><strong id="fileName"></strong><span id="fileInfo"></span></div>
+    </div>
+    <div id="progress" hidden>
+      <div><span id="stage"></span> <b id="percent"></b></div>
+      <progress max="100" value="0"></progress>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <details id="details" hidden><summary>Technical details</summary><pre></pre></details>
+    <div class="buttons">
+      <div id="pickers">
+        <button id="pickFolder"><svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8q1 0 1 1v10q0 2-2 2H5q-2 0-2-2V7Zm0 3h18"/></svg>Choose folder</button>
+        <button id="pickZip"><svg viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5ZM14 3v6h5M9 4v1m0 3v1m0 3v1m-1 3h2v2H8z"/></svg>Choose ZIP</button>
+      </div>
+      <button id="change" hidden>Change files</button>
+      <button id="cancel" hidden>Cancel build</button>
+      <button class="primary" id="build" disabled>Build game <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      <a class="primary" id="download" download="Freezeria-PSP.zip" hidden>Download ZIP <svg viewBox="0 0 24 24"><path d="M12 3v12m-6-6 6 6 6-6M4 17v4h16v-4"/></svg></a>
+    </div>
+    <input id="folder" type="file" webkitdirectory multiple hidden>
+    <input id="archive" type="file" accept=".zip,application/zip" hidden>
+    <noscript>Enable JavaScript to run the builder.</noscript>
+  </section>
+  <p class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Everything runs in your browser. Your files stay on this device.</p>
+  <section class="faq" aria-label="Build help">
+    <details id="guide">
+      <summary>Which files do I need?</summary>
+      <p>Use JPEXS Free Flash Decompiler to export all resources from your own copy of the original Flash game at 100% scale. Choose the parent folder or a ZIP containing these eight folders.</p>
+      <pre>buttons   fonts    images    scripts
+shapes    sounds   sprites   texts</pre>
+      <p>Keep <code>scripts/_assets/assets.swf</code> and the original filenames. Extra folders are fine. A single SWF won’t work.</p>
+      <p>Export scripts as ActionScript, sprites and buttons as PNG frames, shapes as SVG, fonts as TTF and sounds as MP3. Use a recent desktop browser and keep this tab open until the build finishes.</p>
+    </details>
+    <details>
+      <summary>How do I install the game?</summary>
+      <p>Extract the downloaded ZIP and copy its <code>PSP</code> folder to the root of your Memory Stick. On a homebrew-enabled PSP, launch it from <strong>Game → Memory Stick</strong>.</p>
+      <pre>PSP/GAME/Freezeria/
+  EBOOT.PBP
+  shop.dat
+  intro.dat</pre>
+      <p>Updating? Replace all three files together and keep any existing <code>.sav</code> and <code>.bak</code> files.</p>
+    </details>
+    <details>
+      <summary>Does it support the PSP-1000?</summary>
+      <p>Yes. I built this port for the original 32 MB PSP. You can also use newer PSP models or open the extracted EBOOT in PPSSPP with both data files beside it.</p>
+    </details>
+  </section>
+</main>
+<footer>Unofficial fan project. Papa’s Freezeria belongs to Flipline Studios.</footer>
+</body>
+</html>

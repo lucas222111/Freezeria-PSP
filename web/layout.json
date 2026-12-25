@@ -1,0 +1,621 @@
+{
+ "defines": {
+  "BEACH": "0",
+  "LOGO": "1",
+  "BACKGROUND": "2",
+  "RAIL": "6",
+  "MOTOR": "7",
+  "BASE": "8",
+  "SWIRL": "10",
+  "OPEN_SIGN": "13",
+  "TAKE": "14",
+  "MIX_PANEL": "15",
+  "SAUCE_PANEL": "16",
+  "SYRUP_TUBE": "17",
+  "METER": "23",
+  "BINS": "24",
+  "BOTTLES": "34",
+  "RIBBONS": "40",
+  "CREAM_BROWN": "46",
+  "PLACED": "47",
+  "BOTTOM": "52",
+  "TIPS_JAR": "56",
+  "RIBBON": "57",
+  "CIRCLE_ICON": "58",
+  "PAPER": "72",
+  "MACHINE": "73",
+  "TRAY": "74",
+  "COIN": "75",
+  "STAR": "76",
+  "CREAM": "77",
+  "GLASS": "78",
+  "MIXIN": "81",
+  "SYRUP": "89",
+  "LAYER": "95",
+  "TOP": "103",
+  "BITS": "119",
+  "PANORAMA": "124",
+  "FLIP": "125",
+  "START_BUTTON": "126",
+  "GREENTAB": "127",
+  "PARCHMENT": "128",
+  "RANK_CARD": "129",
+  "PAY_CARD": "130",
+  "DAY_CARD": "131",
+  "ITEM_CARD": "132",
+  "ITEM_LIT": "133",
+  "BLACK_CARD": "134",
+  "MENU_GLOW": "135",
+  "DIALOGUE": "136",
+  "SHOP_BELL": "137",
+  "SIGN_DAY": "138",
+  "PALM": "139",
+  "FLAG": "140",
+  "DOOR": "141",
+  "OPEN_BOARD": "142",
+  "NEW_GAME": "143",
+  "SELECT_GAME": "144",
+  "DELETE_SLOT": "145",
+  "BACK_GAME": "146",
+  "CONTINUE_GAME": "147",
+  "PURCHASE": "148",
+  "CANCEL_GAME": "149",
+  "ERASE_GAME": "150",
+  "YES": "151",
+  "NO": "152",
+  "PREV": "153",
+  "NEXT": "154",
+  "ARROW": "155",
+  "ALERT": "156",
+  "ALARMS": "157",
+  "ICON_BADGES": "160",
+  "LINE": "168",
+  "CHECKER": "169",
+  "TABS": "170",
+  "TABS_OFF": "174",
+  "MENU_BTN": "178",
+  "SOUND_ON": "179",
+  "SOUND_OFF": "180",
+  "PAUSE_BTN": "181",
+  "TRASH_BTN": "182",
+  "FINISH_BTN": "183",
+  "PRESS_BTN": "184",
+  "MIXROOM": "185",
+  "WAIT_TRACK": "186",
+  "TRASH_TRACK": "187",
+  "NEXT_TRACK": "188",
+  "BIN_RED": "189",
+  "BIN_GREEN": "190",
+  "MIXER_BODY": "191",
+  "CLIP": "192",
+  "MIXER_HEAD": "193",
+  "PAUSECARD": "194",
+  "ORDERSLIP": "195",
+  "HAT": "196",
+  "BROWN": "197",
+  "STAR_GRAY": "198",
+  "CIRCLES": "199",
+  "CAST": "203",
+  "DECOR": "203",
+  "BADGE": "305",
+  "FLAGS": "385",
+  "SPINDLE": "401",
+  "HATICON": "415",
+  "GUEST_START": "0",
+  "ALBERTO_START": "1707",
+  "PENNY_START": "2293",
+  "ANNOUNCE": "2947",
+  "ANNOUNCE_TITLE": "2950",
+  "UNLOCK_ICON": "2953",
+  "SEALS": "2973",
+  "SPARKS": "2976",
+  "FALL": "3008",
+  "SQUIRT": "3064",
+  "GULL": "3136",
+  "FRONDS": "3197",
+  "OPEN_LIGHT": "3209",
+  "SURF": "3211",
+  "DAY_GLASS": "3214",
+  "DAY_BACK": "3219",
+  "CLOSING": "3220",
+  "CLOSER_SIGN": "3230",
+  "MOLDING": "3232",
+  "GUIDE_BUBBLE": "3251",
+  "GUIDE_RING": "3252",
+  "GUIDE_WIDE": "3253",
+  "GUIDE_ARROW": "3254",
+  "SPEECH": "3255",
+  "JAR_ANIM": "3257",
+  "DIAL": "3270",
+  "PUFF": "3310",
+  "AS_meterRange": "120",
+  "AS_meterMaxSpeed": "10",
+  "AS_meterMinSpeed": "2",
+  "AS_meterSpeedFrameDecay": "10",
+  "AS_orderLineTargetX": "105",
+  "AS_orderLineTargetY": "198",
+  "AS_waitLineTargetX": "141",
+  "AS_waitLineTargetY": "131",
+  "AS_leaveLineTargetX": "152",
+  "AS_leaveLineTargetY": "186",
+  "AS_customerSpacing": "85",
+  "AS_offScreenX": "675",
+  "AS_forceCustomerDelay": "300",
+  "AS_clickForceCustomerDelay": "90",
+  "AS_clicksToForce": "2",
+  "AS_idealWaitBeforeOrder": "750",
+  "AS_idealWaitForOrderBuffer": "1800",
+  "AS_waitLookMax": "70",
+  "AS_waitBubblesMax": "30",
+  "AS_waitReactMax": "45",
+  "AS_waitTipMax": "30",
+  "AS_waitTipTotalMax": "60",
+  "AS_waitEndingMax": "60",
+  "AS_closerCutoff": "60",
+  "AS_maxTip": "300",
+  "AS_extraTipPerBadge": "100",
+  "AS_extraTipForRibbon": "200",
+  "AS_seal0Spacing": "40",
+  "AS_seal1Spacing": "30",
+  "AS_seal2Spacing": "20",
+  "AS_seal3Spacing": "10",
+  "AS_shorterTimingSpacing": "15",
+  "AS_walkSpeed": "4",
+  "AS_boostMax": "100",
+  "AS_checkBurnoutFrame": "71",
+  "AS_OFFSET_FILL_RANGE": "40",
+  "AS_TARGET_FILL_SMALL": "50",
+  "AS_TARGET_FILL_MEDIUM": "75",
+  "AS_TARGET_FILL_LARGE": "100",
+  "AS_TOTAL_TIME_BLENDING": "3600",
+  "AS_TIME_DIVISIONS": "4",
+  "AS_firstSpawnTiming": "1200",
+  "Guest_walk": "10",
+  "Guest_walktostand": "41",
+  "Guest_stand": "45",
+  "Guest_portrait": "55",
+  "Guest_takeorder": "323",
+  "Guest_oldlook": "395",
+  "Guest_overjoyed": "435",
+  "Guest_happy": "482",
+  "Guest_decent": "529",
+  "Guest_worried": "589",
+  "Guest_upset": "667",
+  "Guest_pissed": "762",
+  "Guest_chewgum1": "817",
+  "Guest_chewgum2": "834",
+  "Guest_chewgum3": "853",
+  "Guest_chewgum4": "892",
+  "Guest_watchtv": "905",
+  "Guest_readpaper1": "991",
+  "Guest_readpaper2": "1035",
+  "Guest_readpaper3": "1095",
+  "Guest_readpaper4": "1142",
+  "Guest_oldplaygame": "1177",
+  "Guest_dance1": "1253",
+  "Guest_dance2": "1264",
+  "Guest_dance3": "1274",
+  "Guest_dance4": "1285",
+  "Guest_drinkcoffee1": "1294",
+  "Guest_drinkcoffee2": "1339",
+  "Guest_drinkcoffee3": "1397",
+  "Guest_drinkcoffee4": "1455",
+  "Guest_look": "1511",
+  "Guest_normaloverjoyed": "1571",
+  "Guest_overjoyedposter": "1617",
+  "Guest_playgame1": "1618",
+  "Guest_playgame2": "1639",
+  "Guest_playgame3": "1667",
+  "Guest_playgame4": "1690",
+  "Worker_walk": "10",
+  "Worker_walktostand": "41",
+  "Worker_stand": "45",
+  "Worker_walkstartday": "185",
+  "Worker_score_happy": "253",
+  "Worker_score_ok": "287",
+  "Worker_score_sad": "345",
+  "Worker_levelup": "420",
+  "Worker_leanin": "446",
+  "Worker_starttakeorder": "474",
+  "Worker_takeorder": "484",
+  "Worker_giveorder": "513",
+  "Worker_turnaround": "525",
+  "Worker_slotpose": "551",
+  "Worker_payday": "561",
+  "BONUS_SHAPE": "3311",
+  "FLIP_COIN": "3315",
+  "BELL_RING": "3321",
+  "STAR_TWEEN": "3342",
+  "FRESH_CREAM": "3362",
+  "SERVING_SPOON": "3378",
+  "SQUEEZE": "3382",
+  "SCOOP": "3388",
+  "SCOOP_FILL": "3392",
+  "CRUMBS": "3397",
+  "GARNISH_POSE": "3434",
+  "BIN_ACTIVE": "3446",
+  "FONT": "3486"
+ },
+ "arrays": [
+  [
+   "Recipe",
+   "recipes",
+   [
+    55
+   ],
+   20
+  ],
+  [
+   "struct {const char *name,*effect; int price;}",
+   "upgrades",
+   [
+    16
+   ],
+   3760
+  ],
+  [
+   "struct {const char *name,*effect; int price,type,w,h,wait,bonus;}",
+   "decor",
+   [
+    102
+   ],
+   3952
+  ],
+  [
+   "struct {const char *name,*desc;int goal,money,ingredient;}",
+   "badges",
+   [
+    80
+   ],
+   7216
+  ],
+  [
+   "unsigned short",
+   "offsets",
+   [
+    2880
+   ],
+   8816
+  ],
+  [
+   "struct Placement {short key,a,b,c,d,x,y;}",
+   "placements",
+   [
+    52449
+   ],
+   14576
+  ],
+  [
+   "unsigned short",
+   "prop636",
+   [
+    3
+   ],
+   748864
+  ],
+  [
+   "unsigned short",
+   "prop640",
+   [
+    3
+   ],
+   748872
+  ],
+  [
+   "struct Part {short image,x,y;}",
+   "part",
+   [
+    3000
+   ],
+   748880
+  ],
+  [
+   "unsigned short",
+   "costumes",
+   [
+    63,
+    157
+   ],
+   766880
+  ],
+  [
+   "unsigned char",
+   "perfectOffset",
+   [
+    32,
+    2
+   ],
+   786664
+  ],
+  [
+   "short",
+   "morning",
+   [
+    113,
+    21
+   ],
+   786728
+  ],
+  [
+   "const char *",
+   "ranks",
+   [
+    48
+   ],
+   791476
+  ],
+  [
+   "const char *",
+   "lessons",
+   [
+    43
+   ],
+   791668
+  ],
+  [
+   "unsigned char",
+   "balloon",
+   [
+    2,
+    19,
+    4
+   ],
+   791840
+  ],
+  [
+   "short",
+   "dialAngles",
+   [
+    72,
+    2
+   ],
+   791992
+  ],
+  [
+   "struct Puff {short x,y,size;}",
+   "smoke",
+   [
+    112,
+    7
+   ],
+   792280
+  ],
+  [
+   "short",
+   "shine",
+   [
+    100,
+    3
+   ],
+   796984
+  ],
+  [
+   "short",
+   "daySlider",
+   [
+    62,
+    1
+   ],
+   797584
+  ],
+  [
+   "short",
+   "announceMove",
+   [
+    21,
+    1
+   ],
+   797708
+  ],
+  [
+   "short",
+   "chooseMove",
+   [
+    14,
+    2
+   ],
+   797752
+  ],
+  [
+   "short",
+   "meterStars",
+   [
+    18,
+    90
+   ],
+   797808
+  ],
+  [
+   "short",
+   "meterCoins",
+   [
+    30,
+    12
+   ],
+   801048
+  ],
+  [
+   "short",
+   "awardStars",
+   [
+    19,
+    90
+   ],
+   801768
+  ],
+  [
+   "short",
+   "bonusSize",
+   [
+    32,
+    2
+   ],
+   805188
+  ],
+  [
+   "short",
+   "scoreMotion",
+   [
+    39,
+    4
+   ],
+   805316
+  ],
+  [
+   "short",
+   "medalMotion",
+   [
+    28,
+    2
+   ],
+   805628
+  ],
+  [
+   "short",
+   "ribbonMotion",
+   [
+    42,
+    2
+   ],
+   805740
+  ],
+  [
+   "short",
+   "checkMotion",
+   [
+    41,
+    2
+   ],
+   805908
+  ],
+  [
+   "short",
+   "iceDrop",
+   [
+    18,
+    1
+   ],
+   806072
+  ],
+  [
+   "short",
+   "dispenserDrop",
+   [
+    18,
+    1
+   ],
+   806108
+  ],
+  [
+   "struct { unsigned char capacity, rate, speed, nudge; }",
+   "toppingSpec",
+   [
+    11
+   ],
+   806144
+  ],
+  [
+   "Color",
+   "sauceShades",
+   [
+    4,
+    3
+   ],
+   806188
+  ],
+  [
+   "short",
+   "spoonMotion",
+   [
+    3,
+    16,
+    3
+   ],
+   806236
+  ],
+  [
+   "int",
+   "crumbFirst",
+   [
+    6
+   ],
+   806524
+  ],
+  [
+   "int",
+   "garnishFirst",
+   [
+    6
+   ],
+   806548
+  ],
+  [
+   "short",
+   "coasterMove",
+   [
+    15,
+    1
+   ],
+   806572
+  ],
+  [
+   "Image",
+   "images",
+   [
+    3866
+   ],
+   806604
+  ],
+  [
+   "Sound",
+   "sounds",
+   [
+    41
+   ],
+   852996
+  ],
+  [
+   "unsigned char",
+   "syrupFirst",
+   [
+    7
+   ],
+   853324
+  ],
+  [
+   "unsigned",
+   "mixFrames",
+   [
+    122,
+    2
+   ],
+   853332
+  ],
+  [
+   "Color",
+   "mixPalette",
+   [
+    32768
+   ],
+   854308
+  ],
+  [
+   "unsigned char",
+   "mixRuns",
+   [
+    660000
+   ],
+   985380
+  ],
+  [
+   "short",
+   "camera",
+   [
+    1192,
+    5
+   ],
+   1645380
+  ]
+ ],
+ "pool": 1657300
+}
