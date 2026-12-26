@@ -7,7 +7,7 @@ static void helpView(void) {
     const char *lines[] = {"X takes the next order. Read the ticket from the bottom up.",
                            "Match cup, mix-in and syrup. Press X in the green for each pour.",
                            "Drag cups with the stick. Release on a mixer or the green belt.",
-                           "Pick with Up/Down. Hold X and sweep left and right to fill all bars.",
+                           "Up/Down picks. Hold X and sweep. Select finishes with what you poured.",
                            "X places garnish. Select ends a row. Drag the ticket or press X.",
                            "L/R switches stations. Hold Square + stick to inspect tickets.",
                            "Triangle restarts a cup. Start pauses. Progress saves after each day."};

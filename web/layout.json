@@ -118,18 +118,20 @@
   "OPEN_LIGHT": "3305",
   "SURF": "3307",
   "DAY_GLASS": "3310",
-  "DAY_BACK": "3437",
-  "CLOSING": "3438",
-  "CLOSER_SIGN": "3448",
-  "MOLDING": "3450",
-  "GUIDE_BUBBLE": "3469",
-  "GUIDE_RING": "3470",
-  "GUIDE_WIDE": "3471",
-  "GUIDE_ARROW": "3472",
-  "SPEECH": "3473",
-  "JAR_FILL": "3475",
-  "DIAL": "3485",
-  "PUFF": "3525",
+  "BIN_CLOSED": "3437",
+  "BIN_LIDS": "3438",
+  "DAY_BACK": "3588",
+  "CLOSING": "3589",
+  "CLOSER_SIGN": "3599",
+  "MOLDING": "3601",
+  "GUIDE_BUBBLE": "3620",
+  "GUIDE_RING": "3621",
+  "GUIDE_WIDE": "3622",
+  "GUIDE_ARROW": "3623",
+  "SPEECH": "3624",
+  "JAR_FILL": "3626",
+  "DIAL": "3636",
+  "PUFF": "3676",
   "AS_meterRange": "120",
   "AS_meterMaxSpeed": "10",
   "AS_meterMinSpeed": "2",
@@ -224,19 +226,19 @@
   "Worker_turnaround": "525",
   "Worker_slotpose": "551",
   "Worker_payday": "561",
-  "BONUS_SHAPE": "3526",
-  "FLIP_COIN": "3530",
-  "BELL_RING": "3536",
-  "STAR_TWEEN": "3557",
-  "FRESH_CREAM": "3577",
-  "SERVING_SPOON": "3593",
-  "SQUEEZE": "3597",
-  "SCOOP": "3603",
-  "SCOOP_FILL": "3607",
-  "CRUMBS": "3612",
-  "GARNISH_POSE": "3649",
-  "BIN_ACTIVE": "3661",
-  "FONT": "3701"
+  "BONUS_SHAPE": "3677",
+  "FLIP_COIN": "3681",
+  "BELL_RING": "3687",
+  "STAR_TWEEN": "3708",
+  "FRESH_CREAM": "3728",
+  "SERVING_SPOON": "3744",
+  "SQUEEZE": "3748",
+  "SCOOP": "3754",
+  "SCOOP_FILL": "3758",
+  "CRUMBS": "3763",
+  "GARNISH_POSE": "3800",
+  "BIN_ACTIVE": "3812",
+  "FONT": "3852"
  },
  "arrays": [
   [
@@ -600,7 +602,7 @@
    "Image",
    "images",
    [
-    4081
+    4232
    ],
    817028
   ],
@@ -610,7 +612,7 @@
    [
     42
    ],
-   866000
+   867812
   ],
   [
    "unsigned char",
@@ -618,7 +620,7 @@
    [
     7
    ],
-   866336
+   868148
   ],
   [
    "unsigned",
@@ -627,7 +629,7 @@
     122,
     2
    ],
-   866344
+   868156
   ],
   [
    "Color",
@@ -635,7 +637,7 @@
    [
     32768
    ],
-   867320
+   869132
   ],
   [
    "unsigned char",
@@ -643,7 +645,7 @@
    [
     660000
    ],
-   998392
+   1000204
   ],
   [
    "short",
@@ -652,8 +654,8 @@
     1192,
     5
    ],
-   1658392
+   1660204
   ]
  ],
- "pool": 1670312
+ "pool": 1672124
 }

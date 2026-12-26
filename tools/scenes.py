@@ -98,6 +98,22 @@ def scenes(declare,label,put,sprite,fit,limit,pic,delta):
                 words.extend(now[start:end].tolist())
                 last[start:end]=now[start:end]
         delta(words)
+    # ToppingScreen.showBins / hideBins. Keep every other animation frame
+    # at 4 bits per pixel with a local palette. The resting art stays full size.
+    label('BIN_CLOSED')
+    put(fit(sprite(515,38),50,24))
+    label('BIN_LIDS')
+    for symbol in (515,510,461,467,473,492,487,504,499,480):
+        box=sprite(symbol,18,False).getbbox()
+        for f in (*range(2,18,2),*range(26,39,2)):
+            frame=fit(sprite(symbol,f,False).crop(box),36,28)
+            indexed=frame.quantize(colors=16,method=Image.Quantize.FASTOCTREE)
+            keys=np.asarray(indexed).ravel().astype('u2')
+            a=np.asarray(indexed.convert('RGBA'),dtype='u2').reshape(-1,4)>>4
+            palette=np.zeros(16,dtype='u2')
+            palette[keys]=a[:,0]|(a[:,1]<<4)|(a[:,2]<<8)|(a[:,3]<<12)
+            body=keys[0::4]|(keys[1::4]<<4)|(keys[2::4]<<8)|(keys[3::4]<<12)
+            delta(np.concatenate((palette,body)))
     label('DAY_BACK')
     put(fit(sprite(645),120,50))
     label('CLOSING')

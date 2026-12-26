@@ -77,3 +77,59 @@ static void drawDispenser(const Ticket *t, int x, int base) {
         rect(tx, ty + 19 - n, 3, n, WHITE);
     }
 }
+
+// The animated lids share a 36x28 canvas, with the original registration
+// preserved relative to the unlocked frame. Unpack directly into the screen.
+static void binFrame(int bin, int pose, int x, int y) {
+    Image size = images[BINS + bin];
+    const uint16_t *data = (const uint16_t *)(pack + images[BIN_LIDS + bin * 15 + pose].offset);
+    Color palette[16];
+    for (int i = 0; i < 16; i++)
+        palette[i] = expand4444(data[i]);
+    for (int j = 0; j < size.h; j++) {
+        int row = (j * 28 + 14) / size.h * 36;
+        int py = y - size.h / 2 + j;
+        if ((unsigned)py >= 272)
+            continue;
+        for (int i = 0; i < size.w; i++) {
+            int px = x - size.w / 2 + i;
+            if ((unsigned)px >= 480)
+                continue;
+            int n = row + (i * 36 + 18) / size.w;
+            Color c = palette[(data[16 + n / 4] >> ((n % 4) * 4)) & 15];
+            if (c >> 24)
+                screen[py][px] = (c >> 24) == 255 ? c : blend(screen[py][px], c, c >> 24);
+        }
+    }
+}
+static void toppingRack(Ticket *t) {
+    int p = t->phase, closingBins = p == SERVE;
+    // ToppingSauceBottle hides vertically at -93 with tweenSpeed 1.33333.
+    int home = handheld ? 66 : 60;
+    int time = closingBins ? 12 - t->flow : t->binAge;
+    int distance = (home + 53) >> (2 * clip(time, 0, 4));
+    int bottleY = closingBins ? distance - 53 : home - distance;
+    for (int i = 0; i < 6; i++) {
+        if (!available(topsAt[i]) || (p == TOPPING && i == t->sel) ||
+            (t->returnTicks && i == t->returnTool))
+            continue;
+        center(BOTTLES + i, bottleX(i), bottleY);
+    }
+    for (int i = 0; i < 10; i++) {
+        int bx = binX(i), by = binY(i), id = BINS + i;
+        if (!available(topsAt[i + 6]))
+            continue;
+        if (closingBins && time >= 12) {
+            center(BIN_CLOSED, bx - (i < 5 ? 4 : 0), by + (i < 5 ? 1 : 8));
+        } else if (closingBins || (time < 16 && !t->pos && !t->layer)) {
+            binFrame(i, closingBins ? 8 + clip(time / 2, 0, 6) : time / 2, bx, by);
+        } else if (i + 6 == t->sel) {
+            int down = (p == TOPPING && t->pos && (keys & X)) || (p == PLACE && t->drop > 5);
+            int art = BIN_ACTIVE + 4 * i + (down ? 3 : min(2, t->selectionAge));
+            int w = images[id].w, h = images[art].h * w / images[art].w;
+            scaled(art, bx, by + (images[id].h - h) / 2, w, h);
+            focusMark(bx, by - 26);
+        } else
+            center(id, bx, by);
+    }
+}

@@ -184,6 +184,7 @@ static void mixScreen(Ticket *t) {
 static void topScreen(Ticket *t) {
     Recipe *o = &t->order;
     int p = t->phase, x = handheld ? 200 : 182;
+    toppingRack(t);
     if (p == SERVE) {
         int slide = deliveryOffset(), base = handheld ? 221 : 207;
         int holder = holderX() + (286 >> clip(12 - t->flow, 0, 12));
@@ -199,27 +200,6 @@ static void topScreen(Ticket *t) {
                                : "Stick  Drag ticket    X  Serve");
         }
         return;
-    }
-    for (int i = 0; i < 6; i++) {
-        int bx = bottleX(i);
-        if (!available(topsAt[i]) || (p == TOPPING && i == t->sel) ||
-            (t->returnTicks && i == t->returnTool))
-            continue;
-        center(BOTTLES + i, bx + (bx < x ? -1 : 1) * t->flow * 14, handheld ? 66 : 60);
-    }
-    for (int i = 0; i < 10; i++) {
-        int bx = binX(i), by = binY(i);
-        if (available(topsAt[i + 6])) {
-            int id = BINS + i, dx = bx + (bx < x ? -1 : 1) * t->flow * t->flow;
-            if (i + 6 == t->sel) {
-                int down = (p == TOPPING && t->pos && (keys & X)) || (p == PLACE && t->drop > 5);
-                int art = BIN_ACTIVE + 4 * i + (down ? 3 : min(2, t->selectionAge));
-                int w = images[id].w, h = images[art].h * w / images[art].w;
-                scaled(art, dx, by + (images[id].h - h) / 2, w, h);
-                focusMark(dx, by - 26);
-            } else
-                center(id, dx, by);
-        }
     }
     cup(t, x, handheld ? 221 : 207);
     returnDispenser(t, x, handheld ? 221 : 207);
@@ -277,6 +257,7 @@ static void playView(void) {
     else if (guide == 4) {
         Ticket demo = *t;
         demo.phase = TOPPING;
+        demo.binAge = 16;
         demo.mix = demo.order.mix;
         demo.syrup = demo.order.syrup;
         demo.blend = target[demo.order.blend];

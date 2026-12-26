@@ -76,6 +76,8 @@ static void dispense(Ticket *t) {
 static void moveToppings(Ticket *t) {
     if (t->phase < TOPPING || t->phase >= DONE)
         return;
+    if (t->phase != SERVE && t->flow <= 5 && t->binAge < 16)
+        t->binAge++;
     for (int l = 0; l < 4; l++) {
         PourLayer *p = &t->toppings[l];
         for (int i = p->settled; i < p->count; i++) {

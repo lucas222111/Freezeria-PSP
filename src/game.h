@@ -51,7 +51,7 @@ typedef struct {
     uint8_t garnishAge[6], squeeze, spoonAge, returnTicks, returnTool;
     int8_t returnX, returnY;
     int id, phase, size, mix, syrup, aim, penalty, wait, blend, mixer, heat, burned;
-    int beltAge, originX, originY;
+    int binAge, beltAge, originX, originY;
     int lastMotor, flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
     int points, before, drop, dropSlot, seat, lineWait;
     int selectionAge, spin, scroll, needle, direction, fillOffset, mixOffset, distribution[4][6];
@@ -755,6 +755,23 @@ static void kitchen(void) {
             sendCup(t, motorX(t->mixer), motorY());
         break;
     case TOPPING:
+        // ToppingScreen.clickFinish accepts the amounts actually dispensed.
+        // Training still requires its original layer and garnish sequence.
+        if (!guide && (pressed & SELECT) && !transferring(t)) {
+            if (t->pos) {
+                t->returnTicks = 8;
+                t->returnTool = t->sel;
+                t->returnX = nozzleX(t->aim);
+                t->returnY = nozzleY(t);
+                t->layer++;
+            }
+            t->phase = SERVE;
+            t->flow = 12;
+            t->squeeze = t->pos = t->spoonAge = 0;
+            toastTime = 0;
+            sound(37);
+            break;
+        }
         if (transferring(t) && ((pressed & (X | LEFT | RIGHT | UP | DOWN)) || abs(analog) > 35))
             t->flow = 0;
         if (!t->pos)
@@ -846,6 +863,7 @@ static void kitchen(void) {
                 draggingSlip = stickArmed = 0;
             else if (o->places) {
                 t->phase = PLACE;
+                t->binAge = 0;
                 t->pos = 0;
                 t->sel = 11;
                 t->flow = 0;
