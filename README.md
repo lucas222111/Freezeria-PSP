@@ -6,7 +6,7 @@ An unofficial homebrew port of Papa's Freezeria for the PSP, including the origi
 
 ## What you need
 
-Use your own copy of the original Flash game. Export all resources with JPEXS Free Flash Decompiler at 100% scale. Keep the original filenames and directory structure. The builder expects PNG frames for sprites and buttons, SVG shapes, TTF fonts, MP3 sounds and ActionScript source.
+Use your own copy of the original Flash game. The file name is papasfreezeria_v2.swf, Google is your friend. Export all resources with JPEXS Free Flash Decompiler at 100% scale. Keep the original filenames and directory structure. The builder expects PNG frames for sprites and buttons, SVG shapes, TTF fonts, MP3 sounds and ActionScript source.
 
 Choose the parent folder or a ZIP containing these eight folders.
 
