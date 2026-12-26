@@ -138,10 +138,10 @@ static void mixScreen(Ticket *t) {
         draw(WAIT_TRACK, -95, 183);
     int selected = t ? (t->phase == READY ? t->sel : t->mixer) : -1;
     for (int i = 0; i < 4; i++) {
-        int x = 133 + 67 * i, j = mixerUser(i);
+        int x = motorX(i), j = mixerUser(i);
         draw(BASE + owns(i + 1), x - 34, 163);
-        drawWhisk(i, lifting && j == active ? -1 : j, x);
-        mixerCup(j, x, 181);
+        drawWhisk(i, x);
+        mixerCup(j, i);
         if (j >= 0) {
             Ticket *v = jobs + j;
             if (v->heat)
@@ -164,7 +164,7 @@ static void mixScreen(Ticket *t) {
             alarmMotion(jobs + j, x, 33);
         motorEffect(i, x, 57);
         if (!lifting && i == selected)
-            focusMark(x, 32);
+            selectedHolder(x);
     }
     looseCup(t);
     if (lifting)

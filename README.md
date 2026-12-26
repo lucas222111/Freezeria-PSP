@@ -1,10 +1,12 @@
-# Freezeria for PSP - Alpha 9.4
+# Freezeria for PSP - Alpha 9.5
 
 An unofficial homebrew port of Papa's Freezeria for the PSP, including the original 32 MB PSP-1000.
 
 **[Build the game in your browser](https://lucas222111.github.io/Freezeria-PSP/)**
 
 ## Changes
+
+- **Alpha 9.5** Cups sit in the recessed holders in both layouts. Hover over a free mixer to raise its whisk. Occupied mixers stay down, as in Flash.
 
 - **Alpha 9.4** Press Select while pouring to finish with the toppings already on the sundae. The bins open and close using the original Flash frames.
 - **Alpha 9.3** Use the stick to move a cup from the waiting belt to a mixer, between mixers or onto the green belt. Release to drop it.

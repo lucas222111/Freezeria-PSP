@@ -120,8 +120,9 @@ static void focusMark(int x, int y) {
 static void drink(Ticket *t, int x, int y, int mixer) {
     int h = heights[t->size], w = 68;
     if (mixer) {
-        h = t->size == 0 ? 58 : t->size == 1 ? 77 : 101;
-        w = 62;
+        // Preserve the three glass aspect ratios within the spindle clearance.
+        w = 54;
+        h = (images[GLASS + t->size].h * w + 34) / 68;
     }
     int top = y - h;
     scaled(GLASS + t->size, x, top + h / 2, w, h);
@@ -138,7 +139,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
         return;
     int fill = y - 6 - baseHeight - depth;
     if (mixing) {
-        int targetFill = max(top + 4, top + (mixer ? 19 : 8) - t->fillOffset / 2);
+        int targetFill = max(top + 4, top + (mixer ? 16 : 8) - t->fillOffset / 2);
         if (mixer) {
             int rise = clip(t->scroll, 0, 60);
             fill += (targetFill - fill) * rise / 60;
@@ -147,7 +148,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     }
     fill = clip(fill, top + 4, y - 8);
     Color milk = RGB(243, 241, 237);
-    if (mixer && t->phase == MIXING && !(lifting && t == jobs + active)) {
+    if (mixer && t->phase == MIXING && !t->returningCup && !(lifting && t == jobs + active)) {
         int reach = clip(fill - top - 4, 0, max(0, 6 - t->flow) * 9);
         rect(x - 1, top + 4, 3, reach, RGB(89, 76, 74));
         rect(x, top + 4, 1, reach, WHITE);
@@ -160,7 +161,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     int rim = 0;
     /* Taper the fill along the two cup walls, keeping the clear lip visible. */
     for (int j = fill; j < y - 6; j++) {
-        int hw = w / 2 - 3 - ((j - top) * (mixer ? 11 : 12) + h / 2) / h;
+        int hw = w / 2 - 3 - ((j - top) * (mixer ? 9 : 12) + h / 2) / h;
         if (j == fill)
             rim = hw;
         if (j >= y - 9)
@@ -203,37 +204,39 @@ static void drink(Ticket *t, int x, int y, int mixer) {
         buildSlice(id, x, fill + 6 - images[id].h, fill - 4, fill + 7);
     }
 }
-static void mixerCup(int index, int x, int y) {
+static void mixerCup(int index, int k) {
+    int x = motorX(k), y = motorY();
     if (index < 0 || (lifting && index == active))
         return;
     Ticket *v = jobs + index;
-    int f = max(0, v->flow - 6);
-    if (f && v->originX) {
+    int f = max(v->returningCup, v->flow - 6);
+    if (f && v->originX && (v->originX != x || v->originY != y)) {
         x += (v->originX - x) * f * f / 36;
         y += (v->originY - y) * f * f / 36 - f * (6 - f);
     }
     drink(v, x, y, 1);
 }
+static void selectedHolder(int x) {
+    // Flash tutorial pointer, outlined against the chrome.
+    int y = motorY() + 17;
+    blit(GUIDE_ARROW, x - 34, y - 6, 18, 13, INK);
+    scaled(GUIDE_ARROW, x - 25, y, 14, 9);
+}
 static void looseCup(Ticket *t) {
     if (lifting && t) {
-        int k = mixerDrop();
-        drink(t, liftX, liftY, 1);
-        if (k >= 0 && k < 4)
-            focusMark(motorX(k), handheld ? 32 : 42);
-        const char *hint = k == DROP_NEXT      ? (t->phase == MIXING ? "Top" : "Mix first")
-                           : k == DROP_TRASH   ? "Trash"
-                           : k < 0             ? "Return"
-                           : motors[k].stopped ? "Too hot"
-                           : mixerUser(k) >= 0 && mixerUser(k) != active ? "Busy"
-                                                                         : fmt("Mixer %d", k + 1);
-        label(liftX, liftY - 33, 64, hint);
+        int x, y;
+        liftedPosition(mixerDrop(), &x, &y);
+        drink(t, x, y, 1);
     } else {
         Ticket *waiting = t && t->phase == READY ? t : NULL;
         for (int i = 0; !waiting && i < taken; i++)
             if (jobs[i].phase == READY && !jobs[i].flow)
                 waiting = jobs + i;
-        if (waiting)
-            drink(waiting, beltX(waiting), beltY(), 1);
+        if (waiting) {
+            int f = waiting->returningCup, x = beltX(waiting), y = beltY();
+            drink(waiting, x + (waiting->originX - x) * f * f / 36,
+                  y + (waiting->originY - y) * f * f / 36, 1);
+        }
     }
 }
 static void outgoingCup(Ticket *t) {

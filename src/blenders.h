@@ -1,7 +1,7 @@
 /* The four motors retain heat independently of the cups. One unit is
    0.05 on MixScreen's dial, so cooldown has no floating point drift. */
 typedef struct {
-    int heat, stopped, fx, retract;
+    int heat, stopped, fx, retract, whisk;
 } Motor;
 static Motor motors[4];
 #define HEAT_LIMIT (20 * AS_boostMax)
@@ -72,8 +72,10 @@ static void tickMotors(void) {
 static int motorX(int k) {
     return handheld ? 133 + k * 67 : 111 + k * 76;
 }
+// Footprint center on the recessed ellipse, plus the near lip of the glass.
+// Clip 2092 has its socket at row 155/225. BASE omits the first 140 rows.
 static int motorY(void) {
-    return handheld ? 181 : 169;
+    return (handheld ? 163 + 10 : 46 + 112) + 5;
 }
 static int beltY(void) {
     return handheld ? 195 : 186;
@@ -98,6 +100,7 @@ static void seatCup(Ticket *t, int k, int x, int y) {
     motors[k].retract = 0;
     t->heat = motors[k].heat;
     t->burned = 0;
+    t->returningCup = 0;
     t->originX = x;
     t->originY = y;
     t->flow = 12;
@@ -106,6 +109,7 @@ static void seatCup(Ticket *t, int k, int x, int y) {
 }
 static void sendCup(Ticket *t, int x, int y) {
     detachCup(t);
+    t->returningCup = 0;
     t->originX = x;
     t->originY = y;
     t->phase = TOPPING;
@@ -129,6 +133,47 @@ static int mixerDrop(void) {
                 return k;
     return DROP_NONE;
 }
+static int freeHolder(int k) {
+    if (k < 0 || k >= 4 || motors[k].stopped)
+        return 0;
+    int owner = mixerUser(k);
+    return owner < 0 || (lifting && owner == active);
+}
+// Keep the stick coordinates continuous while guiding the glass onto a free
+// holder. Horizontal drags straight off the waiting tray must also line up.
+static void liftedPosition(int k, int *x, int *y) {
+    *x = liftX;
+    *y = liftY;
+    if (freeHolder(k)) {
+        int dx = liftX - motorX(k), dy = liftY - motorY();
+        int side = clip(abs(dx) - 9, 0, 23);
+        int vertical = dy >= 0 ? clip(dy - 23, 0, 9) * 23 / 9 : clip(-dy - 9, 0, 23);
+        int d = max(side, vertical);
+        *x = motorX(k) + dx * d / 23;
+        *y = motorY() + dy * d / 23;
+    }
+}
+// MixScreen.rolloverBlender / rolloutBlender play opposite halves of
+// whisk_491. An occupied holder never responds to a second cup.
+static void tickWhisks(void) {
+    int over = lifting ? mixerDrop() : -1;
+    for (int k = 0; k < 4; k++) {
+        Motor *m = motors + k;
+        int j = mixerUser(k);
+        int arriving = j >= 0 && (jobs[j].flow > 6 || jobs[j].returningCup);
+        int raise = arriving || m->retract || (k == over && freeHolder(k));
+        int pose = m->whisk;
+        if (raise) {
+            if (pose > 6)
+                pose = 13 - pose;
+            m->whisk = min(6, pose + 1);
+        } else if (pose) {
+            if (pose < 6)
+                pose = 13 - pose;
+            m->whisk = pose >= 12 ? 0 : pose + 1;
+        }
+    }
+}
 // X remains a shortcut. The stick replaces press, drag and mouse-up.
 // Keep the previous mixer reserved while a cup is off its spindle.
 static int dragMixerCup(Ticket *t) {
@@ -142,6 +187,7 @@ static int dragMixerCup(Ticket *t) {
             return 0;
         toastTime = 0;
         lifting = 1;
+        t->returningCup = 0;
         liftX = t->phase == READY ? max(39, beltX(t)) : motorX(t->mixer);
         liftY = t->phase == READY ? beltY() : motorY();
         if (t->mixer >= 0)
@@ -154,23 +200,29 @@ static int dragMixerCup(Ticket *t) {
         return 1;
     }
     int targetSlot = mixerDrop();
+    int available = freeHolder(targetSlot), x, y;
+    liftedPosition(targetSlot, &x, &y);
     lifting = 0;
+    if (t->mixer >= 0)
+        motors[t->mixer].retract = 0;
     liftArmed = !dx && !dy;
-    if (pressed & O)
-        return 1;
+    if (pressed & O) {
+        targetSlot = DROP_NONE;
+        available = 0;
+    }
     if (targetSlot == DROP_TRASH && !guide)
         go(TRASH);
     else if (targetSlot == DROP_NEXT && t->phase == MIXING &&
              (!guide || t->blend >= target[t->order.blend]))
         sendCup(t, liftX, liftY);
-    else if (targetSlot >= 0 && targetSlot < 4) {
-        int busy = mixerUser(targetSlot);
-        if (motors[targetSlot].stopped)
-            toast("Mixer is too hot");
-        else if (busy >= 0 && busy != active)
-            toast("Mixer in use");
-        else
-            seatCup(t, targetSlot, liftX, liftY);
+    else if (available)
+        seatCup(t, targetSlot, x, y);
+    else {
+        // Cup.returnToBlender also runs for an occupied drop. Keep the original
+        // assignment and allow a new drag immediately during the return.
+        t->originX = x;
+        t->originY = y;
+        t->returningCup = 6;
     }
     return 1;
 }

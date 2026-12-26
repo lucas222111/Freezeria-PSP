@@ -100,21 +100,21 @@ static void flashMix(Ticket *t) {
     int shift = readyAge >= 0 && readyAge < 15 ? coasterMove[readyAge][0] : 0;
     center(BIN_GREEN, 322 + shift, 222);
     for (int i = 0; i < 4; i++) {
-        int x = 111 + i * 76, j = mixerUser(i);
-        draw(CLIP, x - 35, 37);
-        drawWhisk(i, lifting && j == active ? -1 : j, x);
-        draw(MIXER_HEAD, x - 35, 0);
-        mixerCup(j, x, 169);
+        int x = motorX(i), j = mixerUser(i);
+        draw(owns(i + 1) ? MIXER_BODY : CLIP, x - 35, 46);
+        drawWhisk(i, x);
+        draw(MIXER_HEAD, x - 35, -8);
+        mixerCup(j, i);
         for (int k = 0; k < 3; k++) {
             if (owns(5 + k))
-                scaled(ALARMS + k, x + (k - 1) * 20, 59, 18, 18);
+                scaled(ALARMS + k, x + (k - 1) * 20, 51, 18, 18);
             else {
-                pill(x - 24 + k * 20, 56, 9, 9, 4, RGB(107, 104, 110));
-                pill(x - 23 + k * 20, 57, 7, 7, 3, RGB(180, 178, 178));
+                pill(x - 24 + k * 20, 48, 9, 9, 4, RGB(107, 104, 110));
+                pill(x - 23 + k * 20, 49, 7, 7, 3, RGB(180, 178, 178));
             }
         }
         for (int k = -34; k <= 34; k++) {
-            int y = 68 - k * k / 255;
+            int y = 60 - k * k / 255;
             rect(x + k, y, 1, 15, RGB(200, 200, 202));
             rect(x + k, y + 1, 1, 2, WHITE);
             if (abs(k) < 31) {
@@ -129,7 +129,7 @@ static void flashMix(Ticket *t) {
         if (j >= 0 || selected == i) {
             Ticket *v = j >= 0 ? jobs + j : t;
             int mark = target[v->order.blend] * 60 / 3600 - 30;
-            int my = 70 - mark * mark / 255;
+            int my = 62 - mark * mark / 255;
             rect(x + mark - 2, my, 5, 11, INK);
             rect(x + mark - 1, my + 1, 3, 9, GREEN);
         }
@@ -138,29 +138,24 @@ static void flashMix(Ticket *t) {
             if (v->heat)
                 rect(x - 25, 200, 50 * v->heat / 2000, 4, v->burned ? RED : GOLD);
             int d = min(60, v->blend * 60 / 3600) - 30;
-            dial(v, x + d, 75 - d * d / 255);
+            dial(v, x + d, 67 - d * d / 255);
         }
-        if (owns(i + 1))
-            scaled(BASE + 1, x, 185, 53, 27);
-        else
-            mid(x, 178, 1, RGB(72, 69, 67), fmt("%d", i + 1));
+
         if (j >= 0)
-            alarmMotion(jobs + j, x + (jobs[j].order.blend - 1) * 20, 44);
+            alarmMotion(jobs + j, x + (jobs[j].order.blend - 1) * 20, 36);
         motorEffect(i, x, 57);
         if (j >= 0 && taken - served > 1)
-            title(x - 21, 37, 3, fmt("%02d", j + 1));
+            title(x - 21, 31, 3, fmt("%02d", j + 1));
         if (!lifting && i == selected)
-            focusMark(x, 41);
+            selectedHolder(x);
     }
     looseCup(t);
     if (lifting)
         return;
-    if (t && t->phase == READY)
-        title(227, 212, 0,
-              motors[selected].stopped   ? "Too hot"
-              : mixerUser(selected) >= 0 ? "Busy"
-                                         : "X  Start mixing");
-    else if (!t && !transferring(jobs + active) && !guide)
+    if (t && t->phase == READY) {
+        if (freeHolder(selected))
+            title(227, 212, 0, "X  Start mixing");
+    } else if (!t && !transferring(jobs + active) && !guide)
         title(227, 212, 3,
               served < taken ? fmt("X  Go to %s", stations[destStation(jobs + active)]) : "X  Order");
     else if (t)

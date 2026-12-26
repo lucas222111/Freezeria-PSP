@@ -30,14 +30,14 @@ def stations(add,label,fit,limit,sprite,pic,mount):
     label('RAIL');add(rail)
     label('MOTOR');add(fit(sprite(2132).crop((75,0,171,106)),66,41))
     label('BASE')
-    for n in range(2):
-        a=Image.new('RGBA',(68,56))
-        d=ImageDraw.Draw(a)
-        d.rounded_rectangle((1,10,66,53),12,fill='#aaaab1',outline='#36323b',width=2)
-        d.ellipse((2,0,65,23),fill='#e9e9ec',outline='#64646c',width=2)
-        d.ellipse((6,3,61,20),fill='#777782',outline='white')
-        if n:d.rounded_rectangle((13,27,54,46),5,fill='#ffc029',outline='#713414',width=2)
-        add(a)
+    # Use the same recessed holders as the main layout, without the wall.
+    for holder in (sprite(2092).crop((0,140,96,225)),sprite(2167).crop((72,292,168,377))):
+        mask=holder.getchannel('A')
+        edge=ImageDraw.Draw(mask)
+        edge.rectangle((0,0,95,14),fill=0)
+        edge.ellipse((0,0,95,30),fill=255)
+        holder.putalpha(mask)
+        add(fit(holder,68,56))
     label('SWIRL')
     for f in [10,20,30]:add(fit(sprite(2127,f),12,12))
     label('OPEN_SIGN');add(limit(sprite(2445),55,79))

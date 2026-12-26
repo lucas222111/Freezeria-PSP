@@ -51,7 +51,7 @@ typedef struct {
     uint8_t garnishAge[6], squeeze, spoonAge, returnTicks, returnTool;
     int8_t returnX, returnY;
     int id, phase, size, mix, syrup, aim, penalty, wait, blend, mixer, heat, burned;
-    int binAge, beltAge, originX, originY;
+    int binAge, beltAge, originX, originY, returningCup;
     int lastMotor, flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
     int points, before, drop, dropSlot, seat, lineWait;
     int selectionAge, spin, scroll, needle, direction, fillOffset, mixOffset, distribution[4][6];
@@ -617,6 +617,8 @@ static void kitchen(void) {
         Ticket *v = jobs + i;
         if (v->phase == DONE)
             continue;
+        if (v->returningCup)
+            v->returningCup--;
         if (v->flow > 0) {
             v->flow--;
             if (!v->flow && t == v && station == 1 && t->phase == READY)
@@ -734,13 +736,8 @@ static void kitchen(void) {
             break;
         t->sel = cycle(t->sel, 4, 1);
         if (pressed & X) {
-            if (motors[t->sel].stopped)
-                toast("Overheated! Choose another blender.");
-            else if (mixerUser(t->sel) >= 0)
-                toast("Blender busy. Pick a free one.");
-            else {
+            if (freeHolder(t->sel))
                 seatCup(t, t->sel, max(39, beltX(t)), beltY());
-            }
         }
         break;
     case MIXING:
@@ -1047,6 +1044,7 @@ static void update(void) {
         break;
     case PLAY:
         kitchen();
+        tickWhisks();
         break;
     case PAUSE:
         menu = cycle(menu, 5, 0);

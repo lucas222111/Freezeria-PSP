@@ -78,7 +78,10 @@ def interface(add,label,fit,limit,sprite,pic,mount):
     entry('NEXT_TRACK',ImageOps.mirror(rail),186,27)
     entry('BIN_RED',sprite(2086),45,18)
     entry('BIN_GREEN',sprite(2089),45,18)
-    entry('MIXER_BODY',sprite(2167).crop((72,0,168,377)),71,203)
+    # Clip 2167 embeds a second, stationary whisk. Take only its boost controls.
+    upgraded=sprite(2092)
+    upgraded.paste(sprite(2167).crop((72,325,168,377)),(0,173))
+    entry('MIXER_BODY',upgraded,70,163)
     entry('CLIP',sprite(2092),70,163)
     entry('MIXER_HEAD',sprite(2132).crop((75,0,171,106)),70,65)
     entry('PAUSECARD',sprite(1120).crop((188,188,452,287)),177,65)
