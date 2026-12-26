@@ -168,30 +168,64 @@ static void flashMix(Ticket *t) {
                                                   : fmt("X  Stop at %s%s", blends[t->order.blend],
                                                         owns(t->mixer + 1) ? "    O  Boost" : ""));
 }
+// Render full-size details once per moving slip. Reuse the same two
+// scratch buffers even when the entire rail shifts after an order.
+static void movingTicket(int i, int x, int top, int scale) {
+    enum { W = 96, H = 188 };
+    static Color saved[H][W], ink[H][W];
+    if (x == 430 && top == 7 && scale == 100) {
+        flashTicket(&jobs[i].order, i);
+        return;
+    }
+    if (scale == 25) {
+        scaled(ORDERSLIP, x, top + 23, 24, 47);
+        mid(x, top + 1, 3, RED, fmt("%d", i + 1));
+        scaled(MIXIN + jobs[i].order.mix, x - 5, top + 36, 10, 10);
+        scaled(SYRUP + jobs[i].order.syrup, x + 5, top + 36, 10, 10);
+        int v = SWIRL + jobs[i].order.blend;
+        scaled(v, x, top + 23, 10, 10);
+        return;
+    }
+    for (int j = 0; j < H; j++)
+        memcpy(saved[j], &screen[j + 7][382], sizeof(saved[j]));
+    flashTicket(&jobs[i].order, i);
+    for (int j = 0; j < H; j++) {
+        memcpy(ink[j], &screen[j + 7][382], sizeof(ink[j]));
+        memcpy(&screen[j + 7][382], saved[j], sizeof(saved[j]));
+    }
+    int w = W * scale / 100, h = H * scale / 100, left = x - w / 2;
+    int du = (W << 16) / w, dv = (H << 16) / h;
+    for (int j = 0; j < h && top + j < 272; j++) {
+        Color *src = ink[(j * dv + dv / 2) >> 16];
+        for (int k = max(0, -left); k < min(w, 480 - left); k++)
+            screen[top + j][left + k] = src[(k * du + du / 2) >> 16];
+    }
+}
+static void ticketRail(void) {
+    int selected = ticketFocus();
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < taken; i++) {
+            if (jobs[i].phase == DONE || (i == selected) != pass)
+                continue;
+            TicketPose a = slip[i];
+            if (!a.scale)
+                a = i == selected ? (TicketPose){430, 7, 100} : (TicketPose){25 + i * 36, 5, 25};
+            movingTicket(i, a.x, a.y, a.scale);
+            if (pass && holdingTicket())
+                focusMark(a.x, a.y - 10);
+        }
+}
 static void flashHud(Ticket *t) {
     draw(LINE, 0, 0);
-    // Keep the controls and alarm dials clear even with seven other open orders.
-    int count = taken - served - 1;
-    for (int i = 0, k = 0; i < taken; i++) {
-        Ticket *v = jobs + i;
-        if (i == active || v->phase == DONE)
-            continue;
-        int x = 186 + (2 * k++ - count + 1) * 16;
-        int ready = inBlendZone(v), y = 3 + (ready ? wave(8) / 3 : 0);
-        scaled(ORDERSLIP, x, y + 16, 28, 34);
-        mid(x, y, 3, RED, fmt("%02d", i + 1));
-        scaled(MIXIN + v->order.mix, x - 6, y + 20, 11, 11);
-        scaled(SYRUP + v->order.syrup, x + 6, y + 20, 11, 11);
-        Color c = v->burned ? RED : ready ? GREEN : colors[destStation(v)];
-        rect(x - 12, y + 27, 24, 4, INK);
-        int w = v->phase == MIXING && !ready ? min(22, 1 + 21 * v->blend / target[v->order.blend]) : 22;
-        rect(x - 11, y + 28, w, 2, c);
-    }
-    if (taken > served)
-        flashTicket(&t->order, active);
-    if (count > 0 && !guide && station == 0)
-        title(54, 11, 3, "Hold Square");
+    ticketRail();
+    if (taken > served + 1 && !guide && !station)
+        title(44, 10, 3, "Hold Square");
     flashBottom(0);
+    if (holdingTicket()) {
+        draw(CHECKER, 0, 240);
+        mid(240, 249, 3, WHITE, "Left/Right  Pick     Down  Pull     Release  Hang     Circle  Cancel");
+        return;
+    }
     if (transferring(t))
         return;
     if (!guide && (station == 1 || station == 3))

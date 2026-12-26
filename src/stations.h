@@ -295,6 +295,10 @@ static void playView(void) {
         flashHud(t);
         return;
     }
+    if (holdingTicket()) {
+        ticketRail();
+        return;
+    }
     rail();
     if (!station && taken < arrived)
         ticket(&jobs[taken].order, taken);

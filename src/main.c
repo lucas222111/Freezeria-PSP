@@ -41,6 +41,7 @@ int main(void) {
         sceCtrlPeekBufferPositive(&pad, 1);
         for (int i = 0; i < due; i++) {
             int prev = state;
+            stickY = (int)pad.Ly - 128;
             input(pad.Buttons, (int)pad.Lx - 128);
             update();
             if (prev != state)

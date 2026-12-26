@@ -186,13 +186,17 @@ static void persist(void) {
     saveError = 0;
 }
 static int cupCached;
-enum { BOARD_DELAY = 7 };
-static int boardAge, boardIndex;
-static int boardOpen(void) {
-    return state == PLAY && boardAge >= BOARD_DELAY;
+enum { GRAB_DELAY = 7 };
+static int grabAge, grabIndex, stickY, stickRepeat, pull;
+typedef struct {
+    int x, y, scale;
+} TicketPose;
+static TicketPose slip[8];
+static int holdingTicket(void) {
+    return state == PLAY && grabAge >= GRAB_DELAY;
 }
 static void go(int s) {
-    boardAge = 0;
+    grabAge = 0;
     if (s == RESULT)
         cupCached = 0;
     if (s != PAUSE && s != CONFIRM_DAY && !(s == PLAY && state == PAUSE))
@@ -306,6 +310,7 @@ static int mixerUser(int k) {
 #include "blenders.h"
 #include "topping_physics.h"
 static void startDay(void) {
+    memset(slip, 0, sizeof(slip));
     memset(motors, 0, sizeof(motors));
     guide = save.day == 1 ? 1 : 0;
     tipLesson = 0;
@@ -464,54 +469,100 @@ static void visitStation(int dest) {
     if (choice >= 0)
         active = choice;
 }
-// Map the compact grid back to the original ticket numbers, skipping served guests.
+// Hanger selection skips served guests and retains each original ticket number.
 static int openTicket(int index) {
     for (int j = 0; j < taken; j++)
         if (jobs[j].phase != DONE && index-- == 0)
             return j;
     return active;
 }
-static int handleBoard(void) {
+static int handleTickets(void) {
     int count = taken - served;
-    if (!boardAge) {
+    if (!grabAge) {
         if (!(pressed & SQ))
             return 0;
         if (!count) {
             nextTicket();
             return 1;
         }
-        boardIndex = 0;
-        while (boardIndex < count - 1 && openTicket(boardIndex) != active)
-            boardIndex++;
+        stickRepeat = 0;
+        pull = 0;
+        grabIndex = 0;
+        while (grabIndex < count - 1 && openTicket(grabIndex) != active)
+            grabIndex++;
     }
     toastTime = 0;
     if (pressed & O) {
-        boardAge = 0;
+        grabAge = 0;
         return 1;
     }
     if (!(keys & SQ)) {
-        if (boardOpen()) {
-            active = openTicket(boardIndex);
+        if (holdingTicket()) {
+            active = openTicket(grabIndex);
             station = destStation(jobs + active);
         } else
             nextTicket();
-        boardAge = 0;
+        grabAge = 0;
         sound(CLICK);
         return 1;
     }
-    if (boardAge < 30)
-        boardAge++;
-    if (boardAge == BOARD_DELAY)
-        sound(38);
-    if (boardOpen()) {
+    if (grabAge < 30)
+        grabAge++;
+    if (holdingTicket()) {
+        int previous = grabIndex;
         if (repeat & (LEFT | RIGHT))
-            boardIndex = cycle(boardIndex, count, 1);
-        if ((repeat & (UP | DOWN)) && count > 4) {
-            boardIndex = boardIndex >= 4 ? boardIndex - 4 : min(boardIndex + 4, count - 1);
-            sound(CLICK);
+            grabIndex = cycle(grabIndex, count, 1);
+        else if (abs(analog) < 42)
+            stickRepeat = 0;
+        else if (abs(analog) > 65) {
+            int direction = analog > 0 ? 1 : -1;
+            if (direction * stickRepeat <= 0) {
+                grabIndex = (grabIndex + count + direction) % count;
+                stickRepeat = direction * 10;
+            } else
+                stickRepeat -= direction;
         }
+        if (grabAge == GRAB_DELAY || grabIndex != previous)
+            sound(CLICK);
+        if (abs(stickY) > 35)
+            pull = clip(pull + stickY / 8, 0, 94);
+        else if (keys & (UP | DOWN))
+            pull = clip(pull + (keys & DOWN ? 12 : -12), 0, 94);
     }
     return 1;
+}
+static int ticketFocus(void) {
+    return holdingTicket() ? openTicket(grabIndex) : active;
+}
+static int easeTicket(int x, int targetValue) {
+    // Ticket.updateTicketPosition uses tweenSpeed = 2, then snaps near the target.
+    return targetValue + (x - targetValue) / 2;
+}
+static void moveTickets(void) {
+    int focusTicket = ticketFocus(), count = taken - served;
+    for (int i = 0, k = 0; i < taken; i++) {
+        if (jobs[i].phase == DONE)
+            continue;
+        int x = 184 + (2 * k - count + 1) * 18;
+        k++;
+        int y = 5, scale = 25;
+        if (i == focusTicket) {
+            if (holdingTicket()) {
+                scale = 62 + pull * 38 / 94;
+                y = 21 + pull / 4;
+            } else {
+                x = 430;
+                y = 7;
+                scale = 100;
+            }
+        }
+        TicketPose *a = slip + i;
+        if (!a->scale)
+            *a = (TicketPose){x, y, scale};
+        a->x = easeTicket(a->x, x);
+        a->y = easeTicket(a->y, y);
+        a->scale = easeTicket(a->scale, scale);
+    }
 }
 static void kitchen(void) {
     Ticket *t = &jobs[active];
@@ -551,7 +602,7 @@ static void kitchen(void) {
     if (rewardTime)
         rewardTime--;
     tickMotors();
-    if (handleBoard())
+    if (handleTickets())
         return;
     if (pressed & (L | R)) {
         toastTime = 0;
@@ -1039,6 +1090,8 @@ static void update(void) {
         }
         break;
     }
+    if (state == PLAY)
+        moveTickets();
     contextualLessons();
     int loop = -1;
     if (state == PLAY && station == 2)

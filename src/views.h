@@ -9,7 +9,7 @@ static void helpView(void) {
                            "Start a blender with X. Press X at the green mark to stop it.",
                            "Pick with Up/Down. Hold X and sweep left and right to fill all bars.",
                            "Place garnishes with X. Press Select after each row, then X to serve.",
-                           "L/R changes stations. Tap Square to cycle or hold to pick an order.",
+                           "L/R switches stations. Hold Square + stick to inspect tickets.",
                            "Triangle restarts a cup. Start pauses. Progress saves after each day."};
     for (int i = 0; i < 7; i++) {
         pill(24, 54 + i * 25, 19, 19, 9, colors[min(i, 3)]);
@@ -19,57 +19,6 @@ static void helpView(void) {
     bottomHint(helpReturn == HUB ? "Square  Replay training       X  Back" : "X  Got it");
 }
 #include "coach.h"
-static void orderBoard(void) {
-    menuBG();
-    int count = taken - served, rows = count > 4 ? 2 : 1;
-    title(240, 3, 1, "Open orders");
-    if (arrived > taken)
-        mid(410, 9, 3, GOLD, fmt("%d in line", arrived - taken));
-    for (int i = 0; i < count; i++) {
-        int id = openTicket(i);
-        Ticket *t = jobs + id;
-        int cols = min(count, 4), x = 240 + (2 * (i % 4) + 1 - cols) * 58;
-        int lift = max(0, 7 + i / 2 - (boardAge - BOARD_DELAY));
-        int y = (rows == 1 ? 88 : 37) + (i / 4) * 102 - lift * lift / 3;
-        int highlight = i == boardIndex, ready = inBlendZone(t);
-        Color c = t->burned ? RED : ready ? GREEN : colors[destStation(t)];
-        if (highlight)
-            y -= 3;
-        pill(x - 56, y - 2, 112, 98, 9, highlight ? GOLD : RGB(83, 79, 81));
-        pill(x - 53, y + 1, 106, 92, 7, CREAMBG);
-        pill(x - 51, y + 3, 102, 18, 5, WHITE);
-        text(x - 48, y + 4, 3, RED, fmt("%02d", id + 1));
-        const char *name = t->order.name;
-        if (width(3, name) > 78)
-            name = fmt("%.10s", name);
-        mid(x + 10, y + 4, 3, INK, name);
-        idle(t->id, x - 26, y + 73, 50);
-        scaled(MIXIN + t->order.mix, x + 10, y + 34, 21, 21);
-        scaled(SYRUP + t->order.syrup, x + 34, y + 34, 21, 21);
-        int seconds = t->wait / 30;
-        mid(x + 21, y + 46, 3, INK, fmt("%d:%02d", seconds / 60, seconds % 60));
-        if (t->phase == MIXING) {
-            int goal = target[t->order.blend];
-            rect(x - 2, y + 64, 47, 6, INK);
-            rect(x - 1, y + 65, min(45, t->blend * 45 / goal), 4, c);
-        }
-        pill(x - 51, y + 74, 102, 17, 5, c);
-        const char *status = t->phase == SERVE   ? "Serve"
-                             : t->phase == PLACE ? "Garnish"
-                             : t->phase == MIXING
-                                 ? fmt("Mix %d  %s", t->mixer + 1,
-                                       t->burned                           ? "HOT"
-                                       : ready                             ? "STOP!"
-                                       : t->blend > target[t->order.blend] ? "Late"
-                                                                           : blends[t->order.blend])
-                             : t->phase == READY ? "Start mixer"
-                                                 : stations[destStation(t)];
-        title(x, y + 74, 3, status);
-        if (highlight)
-            focusMark(x, y - 9 - wave(9) / 4);
-    }
-    bottomHint("D-pad  Choose    Release Square  Go    Circle  Cancel");
-}
 static void render(void) {
     if (state == TRASH || state == ERASE) {
         background(BEACH, 0, 0);
@@ -145,10 +94,7 @@ static void render(void) {
         dayOpening();
         break;
     case PLAY:
-        if (boardOpen())
-            orderBoard();
-        else
-            playView();
+        playView();
         break;
     case REPORT:
         reportView();

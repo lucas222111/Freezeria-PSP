@@ -6,7 +6,8 @@ An unofficial homebrew port of Papa's Freezeria for the PSP, including the origi
 
 ## Changes
 
-- **Alpha 9.1** Hold Square and use the D-pad to pick an order. Release to jump to its station. Tap Square to cycle.
+- **Alpha 9.1** Hold Square and move the stick left or right to pick a ticket, then down to pull it closer. Release to hang it. The D-pad also works.
+
 ## What you need
 
 Use your own copy of the original Flash game. The file name is papasfreezeria_v2.swf, Google is your friend. Export all resources with JPEXS Free Flash Decompiler at 100% scale. Keep the original filenames and directory structure. The builder expects PNG frames for sprites and buttons, SVG shapes, TTF fonts, MP3 sounds and ActionScript source.
