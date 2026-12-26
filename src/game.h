@@ -51,6 +51,7 @@ typedef struct {
     uint8_t garnishAge[6], squeeze, spoonAge, returnTicks, returnTool;
     int8_t returnX, returnY;
     int id, phase, size, mix, syrup, aim, penalty, wait, blend, mixer, heat, burned;
+    int beltAge, originX, originY;
     int lastMotor, flow, layer, pour[4][7], chosen[4], pos, choices[6], cursor, sel, score[4], avg, tip;
     int points, before, drop, dropSlot, seat, lineWait;
     int selectionAge, spin, scroll, needle, direction, fillOffset, mixOffset, distribution[4][6];
@@ -190,6 +191,7 @@ static int cupCached;
 enum { GRAB_DELAY = 7 };
 static int grabAge, grabIndex, stickY, stickRepeat, pull;
 static int draggingSlip, stickArmed;
+static int lifting, liftX, liftY, liftArmed;
 typedef struct {
     int x, y, scale;
 } TicketPose;
@@ -199,6 +201,7 @@ static int holdingTicket(void) {
 }
 static void go(int s) {
     grabAge = 0;
+    lifting = liftArmed = 0;
     draggingSlip = stickArmed = 0;
     if (s == RESULT)
         cupCached = 0;
@@ -619,6 +622,8 @@ static void kitchen(void) {
             if (!v->flow && t == v && station == 1 && t->phase == READY)
                 station = 2;
         }
+        if (v->phase == READY && !v->flow && v->beltAge < 24)
+            v->beltAge++;
         if (!guide)
             v->wait++;
         moveToppings(v);
@@ -630,6 +635,8 @@ static void kitchen(void) {
     if (rewardTime)
         rewardTime--;
     tickMotors();
+    if (pressed & (L | R | SQ))
+        lifting = liftArmed = 0;
     if (pressed & (L | R | SQ))
         draggingSlip = stickArmed = 0;
     if (handleTickets())
@@ -723,6 +730,8 @@ static void kitchen(void) {
         break;
     }
     case READY:
+        if (dragMixerCup(t))
+            break;
         t->sel = cycle(t->sel, 4, 1);
         if (pressed & X) {
             if (motors[t->sel].stopped)
@@ -730,29 +739,20 @@ static void kitchen(void) {
             else if (mixerUser(t->sel) >= 0)
                 toast("Blender busy. Pick a free one.");
             else {
-                t->mixer = t->sel;
-                motors[t->mixer].retract = 0;
-                t->flow = 12;
-                t->phase = MIXING;
-                sound(STARTMIX);
+                seatCup(t, t->sel, max(39, beltX(t)), beltY());
             }
         }
         break;
     case MIXING:
+        if (dragMixerCup(t))
+            break;
         if (t->burned && (pressed & O)) {
             detachCup(t);
             t->phase = READY;
             t->sel = freeMixer((t->lastMotor + 1) % 4);
             t->flow = t->heat = t->burned = 0;
-        } else if (pressed & X) {
-            detachCup(t);
-            t->phase = TOPPING;
-            t->selectionAge = 0;
-            t->flow = 12;
-            station = 3;
-            t->sel = t->pos = 0;
-            sound(STOP);
-        }
+        } else if (pressed & X)
+            sendCup(t, motorX(t->mixer), motorY());
         break;
     case TOPPING:
         if (transferring(t) && ((pressed & (X | LEFT | RIGHT | UP | DOWN)) || abs(analog) > 35))
@@ -1162,7 +1162,7 @@ static void update(void) {
     if (state == PLAY && station == 2)
         for (int n = 0; n < taken; n++) {
             Ticket *t = jobs + n;
-            if (t->phase == MIXING && !t->burned) {
+            if (t->phase == MIXING && !t->burned && !(lifting && n == active)) {
                 if (loop < 0)
                     loop = 25;
                 if (n == active && (keys & O) && owns(t->mixer + 1) && !t->burned)

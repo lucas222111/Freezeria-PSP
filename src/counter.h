@@ -147,7 +147,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     }
     fill = clip(fill, top + 4, y - 8);
     Color milk = RGB(243, 241, 237);
-    if (mixer && t->phase == MIXING) {
+    if (mixer && t->phase == MIXING && !(lifting && t == jobs + active)) {
         int reach = clip(fill - top - 4, 0, max(0, 6 - t->flow) * 9);
         rect(x - 1, top + 4, 3, reach, RGB(89, 76, 74));
         rect(x, top + 4, 1, reach, WHITE);
@@ -203,22 +203,43 @@ static void drink(Ticket *t, int x, int y, int mixer) {
         buildSlice(id, x, fill + 6 - images[id].h, fill - 4, fill + 7);
     }
 }
-static void mixerCup(int i, int index, Ticket *selection, int x, int y) {
-    if (index >= 0) {
-        Ticket *v = jobs + index;
-        // The preview rests in front of the cradle, then seats before the spindle descends.
-        int f = max(0, v->flow - 6);
-        drink(v, x, y + f * f / 3, 1);
-    } else if (selection && selection->phase == READY && i == selection->sel) {
-        drink(selection, x, y + 12, 1);
+static void mixerCup(int index, int x, int y) {
+    if (index < 0 || (lifting && index == active))
+        return;
+    Ticket *v = jobs + index;
+    int f = max(0, v->flow - 6);
+    if (f && v->originX) {
+        x += (v->originX - x) * f * f / 36;
+        y += (v->originY - y) * f * f / 36 - f * (6 - f);
+    }
+    drink(v, x, y, 1);
+}
+static void looseCup(Ticket *t) {
+    if (lifting && t) {
+        int k = mixerDrop();
+        drink(t, liftX, liftY, 1);
+        if (k >= 0 && k < 4)
+            focusMark(motorX(k), handheld ? 32 : 42);
+        const char *hint = k == DROP_NEXT      ? (t->phase == MIXING ? "Top" : "Mix first")
+                           : k == DROP_TRASH   ? "Trash"
+                           : k < 0             ? "Return"
+                           : motors[k].stopped ? "Too hot"
+                           : mixerUser(k) >= 0 && mixerUser(k) != active ? "Busy"
+                                                                         : fmt("Mixer %d", k + 1);
+        label(liftX, liftY - 33, 64, hint);
+    } else {
+        Ticket *waiting = t && t->phase == READY ? t : NULL;
+        for (int i = 0; !waiting && i < taken; i++)
+            if (jobs[i].phase == READY && !jobs[i].flow)
+                waiting = jobs + i;
+        if (waiting)
+            drink(waiting, beltX(waiting), beltY(), 1);
     }
 }
 static void outgoingCup(Ticket *t) {
     int f = 12 - t->flow;
-    int start = handheld ? 133 + 67 * t->lastMotor : 111 + 76 * t->lastMotor;
-    int end = handheld ? 291 : 322;
-    int x = start + (end - start) * f * f / 36;
-    int y = (handheld ? 181 : 169) + f * (f - 2) * 2;
+    int x = t->originX + (coasterX() - t->originX) * f * f / 36;
+    int y = t->originY + (222 - t->originY) * f / 6 - f * (6 - f);
     drink(t, x, y, 1);
 }
 #include "topping_draw.h"

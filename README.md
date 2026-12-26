@@ -1,4 +1,4 @@
-# Freezeria for PSP - Alpha 9.2
+# Freezeria for PSP - Alpha 9.3
 
 An unofficial homebrew port of Papa's Freezeria for the PSP, including the original 32 MB PSP-1000.
 
@@ -6,6 +6,7 @@ An unofficial homebrew port of Papa's Freezeria for the PSP, including the origi
 
 ## Changes
 
+- **Alpha 9.3** Use the stick to move a cup from the waiting belt to a mixer, between mixers or onto the green belt. Release to drop it.
 - **Alpha 9.2** Move the stick to drag a ticket onto the green holder, then release. X places the ticket automatically.
 - **Alpha 9.1** Hold Square and move the stick left or right to pick a ticket, then down to pull it closer. Release to hang it. The D-pad also works.
 

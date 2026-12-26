@@ -96,15 +96,15 @@ static void flashMix(Ticket *t) {
     draw(TRASH_TRACK, -40, 211);
     draw(NEXT_TRACK, 480 - images[NEXT_TRACK].w, 211);
     center(BIN_RED, 119, 222);
-    int readyAge = t && t->phase == MIXING ? t->blend - target[t->order.blend] : -1;
+    int readyAge = transferring(jobs + active) ? 12 - jobs[active].flow : -1;
     int shift = readyAge >= 0 && readyAge < 15 ? coasterMove[readyAge][0] : 0;
     center(BIN_GREEN, 322 + shift, 222);
     for (int i = 0; i < 4; i++) {
         int x = 111 + i * 76, j = mixerUser(i);
         draw(CLIP, x - 35, 37);
-        drawWhisk(i, j, x);
+        drawWhisk(i, lifting && j == active ? -1 : j, x);
         draw(MIXER_HEAD, x - 35, 0);
-        mixerCup(i, j, t, x, 169);
+        mixerCup(j, x, 169);
         for (int k = 0; k < 3; k++) {
             if (owns(5 + k))
                 scaled(ALARMS + k, x + (k - 1) * 20, 59, 18, 18);
@@ -149,9 +149,12 @@ static void flashMix(Ticket *t) {
         motorEffect(i, x, 57);
         if (j >= 0 && taken - served > 1)
             title(x - 21, 37, 3, fmt("%02d", j + 1));
-        if (i == selected)
+        if (!lifting && i == selected)
             focusMark(x, 41);
     }
+    looseCup(t);
+    if (lifting)
+        return;
     if (t && t->phase == READY)
         title(227, 212, 0,
               motors[selected].stopped   ? "Too hot"

@@ -134,12 +134,14 @@ static void buildScreen(Ticket *t) {
         prompt(p == READY ? "Mix Station" : "D-pad  Choose     X  Select");
 }
 static void mixScreen(Ticket *t) {
+    if (t && t->phase == READY)
+        draw(WAIT_TRACK, -95, 183);
     int selected = t ? (t->phase == READY ? t->sel : t->mixer) : -1;
     for (int i = 0; i < 4; i++) {
         int x = 133 + 67 * i, j = mixerUser(i);
         draw(BASE + owns(i + 1), x - 34, 163);
-        drawWhisk(i, j, x);
-        mixerCup(i, j, t, x, 181);
+        drawWhisk(i, lifting && j == active ? -1 : j, x);
+        mixerCup(j, x, 181);
         if (j >= 0) {
             Ticket *v = jobs + j;
             if (v->heat)
@@ -161,9 +163,12 @@ static void mixScreen(Ticket *t) {
         if (j >= 0)
             alarmMotion(jobs + j, x, 33);
         motorEffect(i, x, 57);
-        if (i == selected)
+        if (!lifting && i == selected)
             focusMark(x, 32);
     }
+    looseCup(t);
+    if (lifting)
+        return;
     if (t && t->phase == READY)
         prompt("Left / Right     X  Start");
     else if (t && t->burned)

@@ -6,7 +6,7 @@ static void helpView(void) {
     rect(26, 49, 429, 174, WHITE);
     const char *lines[] = {"X takes the next order. Read the ticket from the bottom up.",
                            "Match cup, mix-in and syrup. Press X in the green for each pour.",
-                           "Start a blender with X. Press X at the green mark to stop it.",
+                           "Drag cups with the stick. Release on a mixer or the green belt.",
                            "Pick with Up/Down. Hold X and sweep left and right to fill all bars.",
                            "X places garnish. Select ends a row. Drag the ticket or press X.",
                            "L/R switches stations. Hold Square + stick to inspect tickets.",

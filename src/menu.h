@@ -1,4 +1,4 @@
-#define FREEZERIA_VERSION "Alpha 9.2"
+#define FREEZERIA_VERSION "Alpha 9.3"
 static void versionLabel(void) {
     text(8, 255, 3, RGB(223, 221, 214), FREEZERIA_VERSION);
 }
