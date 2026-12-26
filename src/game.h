@@ -186,7 +186,13 @@ static void persist(void) {
     saveError = 0;
 }
 static int cupCached;
+enum { BOARD_DELAY = 7 };
+static int boardAge, boardIndex;
+static int boardOpen(void) {
+    return state == PLAY && boardAge >= BOARD_DELAY;
+}
 static void go(int s) {
+    boardAge = 0;
     if (s == RESULT)
         cupCached = 0;
     if (s != PAUSE && s != CONFIRM_DAY && !(s == PLAY && state == PAUSE))
@@ -458,6 +464,55 @@ static void visitStation(int dest) {
     if (choice >= 0)
         active = choice;
 }
+// Map the compact grid back to the original ticket numbers, skipping served guests.
+static int openTicket(int index) {
+    for (int j = 0; j < taken; j++)
+        if (jobs[j].phase != DONE && index-- == 0)
+            return j;
+    return active;
+}
+static int handleBoard(void) {
+    int count = taken - served;
+    if (!boardAge) {
+        if (!(pressed & SQ))
+            return 0;
+        if (!count) {
+            nextTicket();
+            return 1;
+        }
+        boardIndex = 0;
+        while (boardIndex < count - 1 && openTicket(boardIndex) != active)
+            boardIndex++;
+    }
+    toastTime = 0;
+    if (pressed & O) {
+        boardAge = 0;
+        return 1;
+    }
+    if (!(keys & SQ)) {
+        if (boardOpen()) {
+            active = openTicket(boardIndex);
+            station = destStation(jobs + active);
+        } else
+            nextTicket();
+        boardAge = 0;
+        sound(CLICK);
+        return 1;
+    }
+    if (boardAge < 30)
+        boardAge++;
+    if (boardAge == BOARD_DELAY)
+        sound(38);
+    if (boardOpen()) {
+        if (repeat & (LEFT | RIGHT))
+            boardIndex = cycle(boardIndex, count, 1);
+        if ((repeat & (UP | DOWN)) && count > 4) {
+            boardIndex = boardIndex >= 4 ? boardIndex - 4 : min(boardIndex + 4, count - 1);
+            sound(CLICK);
+        }
+    }
+    return 1;
+}
 static void kitchen(void) {
     Ticket *t = &jobs[active];
     if (pressed & START) {
@@ -496,15 +551,11 @@ static void kitchen(void) {
     if (rewardTime)
         rewardTime--;
     tickMotors();
+    if (handleBoard())
+        return;
     if (pressed & (L | R)) {
         toastTime = 0;
         visitStation((station + (pressed & R ? 1 : 3)) % 4);
-        sound(CLICK);
-        return;
-    }
-    if (pressed & SQ) {
-        toastTime = 0;
-        nextTicket();
         sound(CLICK);
         return;
     }

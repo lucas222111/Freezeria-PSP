@@ -189,6 +189,8 @@ static void flashHud(Ticket *t) {
     }
     if (taken > served)
         flashTicket(&t->order, active);
+    if (count > 0 && !guide && station == 0)
+        title(54, 11, 3, "Hold Square");
     flashBottom(0);
     if (transferring(t))
         return;
