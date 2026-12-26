@@ -171,7 +171,7 @@ static void flashMix(Ticket *t) {
 // Render full-size details once per moving slip. Reuse the same two
 // scratch buffers even when the entire rail shifts after an order.
 static void movingTicket(int i, int x, int top, int scale) {
-    enum { W = 96, H = 188 };
+    enum { W = 97, H = 188 };
     static Color saved[H][W], ink[H][W];
     if (x == 430 && top == 7 && scale == 100) {
         flashTicket(&jobs[i].order, i);
@@ -220,13 +220,15 @@ static void flashHud(Ticket *t) {
     ticketRail();
     if (taken > served + 1 && !guide && !station)
         title(44, 10, 3, "Hold Square");
-    flashBottom(0);
+    flashBottom(state == DELIVERY);
+    if (state == DELIVERY)
+        return;
     if (holdingTicket()) {
         draw(CHECKER, 0, 240);
         mid(240, 249, 3, WHITE, "Left/Right  Pick     Down  Pull     Release  Hang     Circle  Cancel");
         return;
     }
-    if (transferring(t))
+    if (transferring(t) || (station == 3 && t->phase == SERVE))
         return;
     if (!guide && (station == 1 || station == 3))
         draw(TRASH_BTN, 11, 215);

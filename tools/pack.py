@@ -50,7 +50,7 @@ stations(add,label,fit,limit,sprite,pic,mount)
 compact=True
 label('PAPER');add(fit(pic(1139),118,215))
 label('MACHINE');add(fit(sprite(317),70,87))
-label('TRAY');add(fit(sprite(437),174,75))
+label('TICKET_HOLDER');add(limit(sprite(435),54,79))
 label('COIN');add(limit(sprite(421),21,22))
 label('STAR');add(limit(sprite(430),18,18))
 label('CREAM');add(limit(sprite(4957),20,20))

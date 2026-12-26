@@ -167,7 +167,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
             hw -= (j - y + 10) * (j - y + 10) / 2;
         int row = max(0, TILE_SIDE - (y - j) * 60 / w);
         const Color *line = texture ? texture + row * TILE_SIDE : NULL;
-        for (int i = -hw; i <= hw; i++) {
+        for (int i = max(-hw, -x); i <= min(hw, 479 - x); i++) {
             int d = abs(i) * 32 / hw;
             int shadow = (d * d) / 13 + 7;
             Color base = line && columns[34 + i] >= 0 ? line[columns[34 + i]] : milk;
@@ -188,7 +188,7 @@ static void drink(Ticket *t, int x, int y, int mixer) {
     }
     if (mixing || depth) {
         /* Keep the top edge the same color as the moving syrup. */
-        for (int i = -rim + 1; i < rim; i++) {
+        for (int i = max(-rim + 1, -x); i < min(rim, 480 - x); i++) {
             Color c = screen[fill][x + i];
             screen[fill - 1][x + i] = blend(c, WHITE, 45);
             if (abs(i) < rim - 4)

@@ -8,6 +8,7 @@ enum {
     SHOP,
     BOOK,
     PLAY,
+    DELIVERY,
     RESULT,
     SUMMARY,
     PAUSE,
@@ -188,6 +189,7 @@ static void persist(void) {
 static int cupCached;
 enum { GRAB_DELAY = 7 };
 static int grabAge, grabIndex, stickY, stickRepeat, pull;
+static int draggingSlip, stickArmed;
 typedef struct {
     int x, y, scale;
 } TicketPose;
@@ -197,6 +199,7 @@ static int holdingTicket(void) {
 }
 static void go(int s) {
     grabAge = 0;
+    draggingSlip = stickArmed = 0;
     if (s == RESULT)
         cupCached = 0;
     if (s != PAUSE && s != CONFIRM_DAY && !(s == PLAY && state == PAUSE))
@@ -538,6 +541,21 @@ static int easeTicket(int x, int targetValue) {
     // Ticket.updateTicketPosition uses tweenSpeed = 2, then snaps near the target.
     return targetValue + (x - targetValue) / 2;
 }
+// Cup.addTicketHolder: local x 450 to 68, easing halfway each tick.
+// Ticket.moveToTray scales the attached ticket to 45 percent.
+static int holderX(void) {
+    return (handheld ? 200 : 182) + 81;
+}
+static int holderY(void) {
+    return handheld ? 153 : 142;
+}
+static int deliveryOffset(void) {
+    return state == DELIVERY ? max(0, frame - 9) * 75 * 480 / 640 : 0;
+}
+static int overHolder(void) {
+    TicketPose a = slip[active];
+    return abs(a.x - holderX()) <= 26 && a.y >= 113;
+}
 static void moveTickets(void) {
     int focusTicket = ticketFocus(), count = taken - served;
     for (int i = 0, k = 0; i < taken; i++) {
@@ -557,6 +575,16 @@ static void moveTickets(void) {
             }
         }
         TicketPose *a = slip + i;
+        if (i == active && state == DELIVERY) {
+            if (frame >= 9) {
+                *a = (TicketPose){holderX() + deliveryOffset(), holderY(), 45};
+                continue;
+            }
+            x = holderX();
+            y = holderY();
+            scale = 45;
+        } else if (i == active && draggingSlip)
+            continue;
         if (!a->scale)
             *a = (TicketPose){x, y, scale};
         a->x = easeTicket(a->x, x);
@@ -602,6 +630,8 @@ static void kitchen(void) {
     if (rewardTime)
         rewardTime--;
     tickMotors();
+    if (pressed & (L | R | SQ))
+        draggingSlip = stickArmed = 0;
     if (handleTickets())
         return;
     if (pressed & (L | R)) {
@@ -798,14 +828,38 @@ static void kitchen(void) {
             }
         }
         break;
-    case SERVE:
-        if ((pressed & O) && o->places) {
-            t->phase = PLACE;
-            t->pos = 0;
-            t->sel = 11;
-        } else if (pressed & X)
-            serve(t);
+    case SERVE: {
+        TicketPose *a = slip + active;
+        int dx = abs(analog) > 38 ? analog / 11 : 0, dy = abs(stickY) > 38 ? stickY / 11 : 0;
+        if (!dx && !dy)
+            stickArmed = 1;
+        if (stickArmed && (dx || dy)) {
+            if (!draggingSlip)
+                sound(CLICK);
+            draggingSlip = 1;
+            a->x = clip(a->x + dx, 48, 430);
+            a->y = clip(a->y + dy, 7, 155);
+            a->scale = clip(100 - (a->y - 7) * 55 / 135, 45, 100);
+        }
+        if (pressed & O) {
+            if (draggingSlip)
+                draggingSlip = stickArmed = 0;
+            else if (o->places) {
+                t->phase = PLACE;
+                t->pos = 0;
+                t->sel = 11;
+                t->flow = 0;
+            }
+        } else if ((pressed & X) || (draggingSlip && !dx && !dy && overHolder() && !t->flow)) {
+            if (draggingSlip && !overHolder())
+                draggingSlip = stickArmed = 0;
+            else {
+                go(DELIVERY);
+                sound(38);
+            }
+        }
         break;
+    }
     }
     if (t->sel != oldSelection)
         t->selectionAge = 0;
@@ -1033,6 +1087,17 @@ static void update(void) {
             go(PLAY);
         }
         break;
+    case DELIVERY: {
+        Ticket *t = jobs + active;
+        if (t->flow)
+            t->flow--;
+        moveToppings(t);
+        if (frame == 9)
+            sound(37);
+        if (frame >= 19)
+            serve(t);
+        break;
+    }
     case RESULT:
         if (frame == reactionTime(jobs + active)) {
             int a = jobs[active].avg;
@@ -1090,7 +1155,7 @@ static void update(void) {
         }
         break;
     }
-    if (state == PLAY)
+    if (state == PLAY || state == DELIVERY)
         moveTickets();
     contextualLessons();
     int loop = -1;

@@ -8,7 +8,7 @@ static void helpView(void) {
                            "Match cup, mix-in and syrup. Press X in the green for each pour.",
                            "Start a blender with X. Press X at the green mark to stop it.",
                            "Pick with Up/Down. Hold X and sweep left and right to fill all bars.",
-                           "Place garnishes with X. Press Select after each row, then X to serve.",
+                           "X places garnish. Select ends a row. Drag the ticket or press X.",
                            "L/R switches stations. Hold Square + stick to inspect tickets.",
                            "Triangle restarts a cup. Start pauses. Progress saves after each day."};
     for (int i = 0; i < 7; i++) {
@@ -93,6 +93,7 @@ static void render(void) {
     case OPENING:
         dayOpening();
         break;
+    case DELIVERY:
     case PLAY:
         playView();
         break;

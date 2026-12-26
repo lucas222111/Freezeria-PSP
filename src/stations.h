@@ -180,16 +180,19 @@ static void topScreen(Ticket *t) {
     Recipe *o = &t->order;
     int p = t->phase, x = handheld ? 200 : 182;
     if (p == SERVE) {
-        int tray = t->flow * t->flow * 2;
-        center(TRAY, 209 - tray, 193);
-        cup(t, 220 - 3 * t->flow, 215);
-        returnDispenser(t, x, handheld ? 221 : 207);
-        scaled(PAPER, 148 - tray, 194, 29, 56);
-        mid(148 - tray, 176, 1, RED, fmt("%d", active + 1));
-        scaled(MIXIN + o->mix, 148 - tray, 205, 18, 18);
-        if (handheld)
-            center(FINISH_BTN, 329, 196);
-        prompt(o->places ? "X  Serve     Circle  Edit garnish" : "X  Serve sundae");
+        int slide = deliveryOffset(), base = handheld ? 221 : 207;
+        int holder = holderX() + (286 >> clip(12 - t->flow, 0, 12));
+        if (x + slide < 530)
+            cup(t, x + slide, base);
+        returnDispenser(t, x, base);
+        center(TICKET_HOLDER, holder + slide, holderY() + 39);
+        if (state != DELIVERY && !guide && !holdingTicket()) {
+            if (draggingSlip)
+                focusMark(holder, holderY() - 13);
+            title(169, 219, 3,
+                  draggingSlip ? (overHolder() ? "Release stick" : "Move to green holder")
+                               : "Stick  Drag ticket    X  Serve");
+        }
         return;
     }
     for (int i = 0; i < 6; i++) {
@@ -295,7 +298,7 @@ static void playView(void) {
         flashHud(t);
         return;
     }
-    if (holdingTicket()) {
+    if (holdingTicket() || (station == 3 && t->phase == SERVE)) {
         ticketRail();
         return;
     }
